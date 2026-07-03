@@ -791,7 +791,7 @@ const EDIT={}; let EID_SEQ=0;
 function renderTrip(grids, route, items, color, heading, res, missions){
   const eid="e"+(EID_SEQ++);
   const ctx={eid, grids, route, stacks:res.items, color, missions:missions||[],
-             heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null};
+             heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null, pinned:new Set()};
   ctx.autoGrid={}; res.items.forEach(it=>ctx.autoGrid[it._id]=it.grid);   // baseline for the reset button
   EDIT[eid]=ctx;
   return {html:`<div id="trip-${eid}">`+tripInner(ctx)+`</div>`, errors:res.errors};
@@ -847,7 +847,10 @@ function editorHTML(ctx, sim){
      (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red)">✗ ${sim.errors.length} problem(s)</span>`
                        :`<span class="pill clean">✓ layout valid</span>`)+
      (stacks.some(it=>ctx.autoGrid[it._id]!==it.grid)?`<span class="pill mixed">edited</span>`:``)+
-     `<button onclick="leReset('${eid}')" style="font-size:10px;margin-left:auto">↺ Reset to auto layout</button></div>`;
+     `<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">`+
+       (ctx.pinned.size?`<button onclick="leRefit('${eid}')" style="font-size:10px" title="Keep your changes and auto-arrange the rest around them">⟳ Reconfigure around my changes</button>`:``)+
+       `<button onclick="leReset('${eid}')" style="font-size:10px">↺ Reset to auto</button>`+
+     `</span></div>`;
   h+=`<div class="le-grids" style="margin-top:8px">`;
   ctx.grids.forEach(([n,c])=>{
     const chips=aboard(n), load=gLoad(n), over=load>c;
@@ -887,7 +890,7 @@ function leViewStop(eid,v){ EDIT[eid].viewStop=(v===""?null:+v); refreshTrip(eid
 function leReset(eid){ const c=EDIT[eid];
   try{ const res=plan(c.grids, c.route, c.origItems); c.stacks=res.items; c.autoGrid={}; res.items.forEach(it=>c.autoGrid[it._id]=it.grid); }
   catch(e){ /* keep current layout if auto-plan can't run */ }
-  c.sel=null; refreshTrip(eid);
+  c.pinned.clear(); c.sel=null; refreshTrip(eid);
 }
 function leToggle(eid,code){ const c=EDIT[eid]; if(c.expanded.has(code)) c.expanded.delete(code); else c.expanded.add(code); refreshTrip(eid); }
 function leSelect(eid,id){ const c=EDIT[eid]; c.sel=(c.sel===id?null:id); refreshTrip(eid); }
@@ -895,7 +898,33 @@ function leDrag(ev,eid,id){ ev.dataTransfer.setData("text/plain", eid+":"+id); e
 function leOver(ev,el){ ev.preventDefault(); el.classList.add("drop"); }
 function leDrop(ev,eid,grid){ ev.preventDefault(); const d=(ev.dataTransfer.getData("text/plain")||"").split(":"); if(d[0]===eid) leMove(eid, +d[1], grid); }
 function leGridClick(eid,grid){ const c=EDIT[eid]; if(c.sel!=null) leMove(eid, c.sel, grid); }
-function leMove(eid,id,grid){ const c=EDIT[eid]; const it=c.stacks.find(w=>w._id===id); if(it) it.grid=grid; c.sel=null; refreshTrip(eid); }
+function leMove(eid,id,grid){ const c=EDIT[eid]; const it=c.stacks.find(w=>w._id===id); if(it){ it.grid=grid; c.pinned.add(id); } c.sel=null; refreshTrip(eid); }
+
+// Keep the hand-moved (pinned) stacks where the player put them, then auto-arrange every
+// other stack around them — the planner's one-dest-per-grid / capacity scoring, run only on
+// the un-pinned cargo so a manual tweak propagates through the rest of the load.
+function leRefit(eid){
+  const c=EDIT[eid]; const {grids, route, stacks}=c;
+  const cap={}; const names=grids.map(g=>g[0]); grids.forEach(([n,x])=>cap[n]=x);
+  const L=route.length;
+  const timeline={}, destsOn={};
+  names.forEach(n=>{ timeline[n]=new Array(L).fill(0); destsOn[n]=Array.from({length:L},()=>new Set()); });
+  const ivl=it=>{const a=[];for(let s=it.load_stop;s<it.pull_stop;s++)a.push(s);return a;};
+  const fits=(g,it)=>ivl(it).every(s=>timeline[g][s]+it.scu<=cap[g]);
+  const room=(g,it)=>Math.min(...ivl(it).map(s=>cap[g]-timeline[g][s]));
+  const mixCost=(g,it)=>{const o=new Set();ivl(it).forEach(s=>destsOn[g][s].forEach(d=>{if(d!==it.dest)o.add(d);}));return o.size;};
+  const commit=(g,it)=>{it.grid=g; ivl(it).forEach(s=>{timeline[g][s]+=it.scu; destsOn[g][s].add(it.dest);});};
+  stacks.filter(it=>c.pinned.has(it._id)).forEach(it=>commit(it.grid, it));   // honor the pins first
+  const open=stacks.filter(it=>!c.pinned.has(it._id)).sort((a,b)=> b.scu-a.scu || a.load_stop-b.load_stop);
+  open.forEach(it=>{
+    let cands=names.filter(g=>fits(g,it));
+    const score=g=>{ const mine=ivl(it).some(s=>destsOn[g][s].has(it.dest)); return [mixCost(g,it), mine?0:1, cap[g], names.indexOf(g)]; };
+    if(cands.length) cands.sort((a,b)=>{const sa=score(a),sb=score(b);for(let i=0;i<sa.length;i++){if(sa[i]!==sb[i])return sa[i]-sb[i];}return 0;});
+    else cands=names.slice().sort((a,b)=>room(b,it)-room(a,it));   // best effort if the pins leave no clean fit
+    commit(cands[0], it);
+  });
+  c.sel=null; refreshTrip(eid);
+}
 
 function run(){
   const out=document.getElementById("out");
