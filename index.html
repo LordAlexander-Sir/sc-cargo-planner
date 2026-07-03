@@ -500,32 +500,35 @@ function parseMissions(t){
   lines.forEach(line=>{
     const l=line.trim();
     if(!l) return;
-    // a Pickup line: capture default pickup + any "(Commodity, N SCU total)" multi-source hint
+    // a Pickup line: capture default pickup + any "(Commodity, N SCU total)" multi-source hint.
+    // Also remember it as the "current" pickup so later Deliver lines can bind by text proximity.
     let m=l.match(/^Pickup:\s*(.+)$/i);
     if(m){
       if(!cur) cur={label:"Mission", items:[], pickups:[]};
       const body=m[1];
       const commodityHint=(body.match(/\(([^,)]+),/)||[])[1];
       const firstStation=body.split(/\s+and\s+|,|\(/i)[0].trim();
-      cur.pickups.push({station:normalizeLoc(firstStation), commodity:commodityHint?commodityHint.trim().toLowerCase():null});
-      if(!commodityHint) cur.defaultPickup=normalizeLoc(firstStation);
+      const st=normalizeLoc(firstStation);
+      cur.pickups.push({station:st, commodity:commodityHint?commodityHint.trim().toLowerCase():null});
+      cur._curPickup=st;                                        // nearest-preceding pickup context
+      if(!commodityHint && !cur.defaultPickup) cur.defaultPickup=st;  // mission origin = first plain pickup
       return;
     }
-    // a Reward/Pay line: capture the contract payout (aUEC), accepting commas and k/m suffixes
-    m=l.match(/^(?:Reward|Pay(?:out|ment)?|Earnings?)\s*[:\-]?\s*([\d,.]+)\s*([km])?\b/i);
-    if(m){
+    // a Reward/Pay line: consume it no matter what (so it can never be mistaken for a mission
+    // header), pulling the first number out of the line — tolerant of symbols, "=", "aUEC", etc.
+    if(/^(?:reward|pay(?:out|ment)?|earnings?|bonus|payout)\b/i.test(l)){
       if(!cur) cur={label:"Mission", items:[], pickups:[]};
-      let n=parseFloat(m[1].replace(/,/g,""));
-      if(/k/i.test(m[2]||"")) n*=1e3; else if(/m/i.test(m[2]||"")) n*=1e6;
-      cur.reward=(cur.reward||0)+Math.round(n);
+      const num=l.match(/([\d][\d,.]*)\s*([km])?/i);
+      if(num){ let n=parseFloat(num[1].replace(/,/g,"")); if(/k/i.test(num[2]||"")) n*=1e3; else if(/m/i.test(num[2]||"")) n*=1e6;
+               cur.reward=Math.max(cur.reward||0, Math.round(n)); }  // max, so a per-pickup repeat isn't double-counted
       return;
     }
-    // a Deliver line
+    // a Deliver line — bind it to the most recent Pickup line seen (unless it has its own "from")
     m=l.match(/^Deliver\s+(\d+)\s*(?:SCU\s+)?(.+?)\s+to\s+(.+?)(?:\s+from\s+(.+))?$/i);
     if(m){
       if(!cur) cur={label:"Mission", items:[], pickups:[]};
       cur.items.push({commodity:m[2].trim(), scu:+m[1], dest:normalizeLoc(m[3]),
-                      fromRaw:(m[4]?normalizeLoc(m[4]):null)});
+                      fromRaw:(m[4]?normalizeLoc(m[4]):null), pickupCtx:cur._curPickup||null});
       return;
     }
     // anything else starts a new mission, using the line as its label (handles "Mission 1 - ...")
@@ -535,14 +538,13 @@ function parseMissions(t){
   flush();
   if(!missions.length) throw new Error("No missions found. Each mission needs a header line, a Pickup line, and Deliver lines.");
 
-  // resolve each item's pickup location
+  // resolve each item's pickup location (explicit "from" > commodity hint > nearest pickup line > origin)
   missions.forEach(ms=>{
     ms.items.forEach(it=>{
       if(it.fromRaw){ it.pickup=it.fromRaw; return; }
-      if(ms.defaultPickup && ms.pickups.length===1){ it.pickup=ms.defaultPickup; return; }
-      // match a pickup source by commodity
       const byComm=ms.pickups.find(p=>p.commodity && it.commodity.toLowerCase().includes(p.commodity.split(" ")[0]));
       if(byComm){ it.pickup=byComm.station; return; }
+      if(it.pickupCtx){ it.pickup=it.pickupCtx; return; }
       if(ms.defaultPickup){ it.pickup=ms.defaultPickup; return; }
       if(ms.pickups[0]){ it.pickup=ms.pickups[0].station; return; }
       throw new Error(`Mission "${ms.label}": couldn't determine a pickup location for ${it.scu} ${it.commodity} → ${it.dest}`);
