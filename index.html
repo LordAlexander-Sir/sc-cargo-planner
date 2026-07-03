@@ -791,7 +791,8 @@ const EDIT={}; let EID_SEQ=0;
 function renderTrip(grids, route, items, color, heading, res, missions){
   const eid="e"+(EID_SEQ++);
   const ctx={eid, grids, route, stacks:res.items, color, missions:missions||[],
-             heading, itemCount:items.length, expanded:new Set(), sel:null, viewStop:null};
+             heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null};
+  ctx.autoGrid={}; res.items.forEach(it=>ctx.autoGrid[it._id]=it.grid);   // baseline for the reset button
   EDIT[eid]=ctx;
   return {html:`<div id="trip-${eid}">`+tripInner(ctx)+`</div>`, errors:res.errors};
 }
@@ -845,7 +846,8 @@ function editorHTML(ctx, sim){
      `</select>`+
      (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red)">✗ ${sim.errors.length} problem(s)</span>`
                        :`<span class="pill clean">✓ layout valid</span>`)+
-     `<span style="font-size:11px;color:var(--text-dim)">drag cargo between grids</span></div>`;
+     (stacks.some(it=>ctx.autoGrid[it._id]!==it.grid)?`<span class="pill mixed">edited</span>`:``)+
+     `<button onclick="leReset('${eid}')" style="font-size:10px;margin-left:auto">↺ Reset to auto layout</button></div>`;
   h+=`<div class="le-grids" style="margin-top:8px">`;
   ctx.grids.forEach(([n,c])=>{
     const chips=aboard(n), load=gLoad(n), over=load>c;
@@ -882,6 +884,11 @@ function ledgerHTML(stacks, itemCount){
 // editor interaction handlers
 function refreshTrip(eid){ const el=document.getElementById("trip-"+eid); if(el) el.innerHTML=tripInner(EDIT[eid]); }
 function leViewStop(eid,v){ EDIT[eid].viewStop=(v===""?null:+v); refreshTrip(eid); }
+function leReset(eid){ const c=EDIT[eid];
+  try{ const res=plan(c.grids, c.route, c.origItems); c.stacks=res.items; c.autoGrid={}; res.items.forEach(it=>c.autoGrid[it._id]=it.grid); }
+  catch(e){ /* keep current layout if auto-plan can't run */ }
+  c.sel=null; refreshTrip(eid);
+}
 function leToggle(eid,code){ const c=EDIT[eid]; if(c.expanded.has(code)) c.expanded.delete(code); else c.expanded.add(code); refreshTrip(eid); }
 function leSelect(eid,id){ const c=EDIT[eid]; c.sel=(c.sel===id?null:id); refreshTrip(eid); }
 function leDrag(ev,eid,id){ ev.dataTransfer.setData("text/plain", eid+":"+id); ev.dataTransfer.effectAllowed="move"; }
