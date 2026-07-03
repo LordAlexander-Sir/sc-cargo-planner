@@ -791,7 +791,7 @@ const EDIT={}; let EID_SEQ=0;
 function renderTrip(grids, route, items, color, heading, res, missions){
   const eid="e"+(EID_SEQ++);
   const ctx={eid, grids, route, stacks:res.items, color, missions:missions||[],
-             heading, itemCount:items.length, expanded:new Set(), sel:null};
+             heading, itemCount:items.length, expanded:new Set(), sel:null, viewStop:null};
   EDIT[eid]=ctx;
   return {html:`<div id="trip-${eid}">`+tripInner(ctx)+`</div>`, errors:res.errors};
 }
@@ -833,17 +833,26 @@ function editorHTML(ctx, sim){
     h+=`<div class="le-mission" onclick="leToggle('${eid}','${code}')"><span class="badge" style="background:${color[code]}">${exp?"▾":"▸"} ${code}${labelOf[code]?" — "+labelOf[code]:""}</span></div>`;
     if(exp) h+=`<div class="flex-badges" style="margin:6px 0 8px 4px">`+byMission[code].map(it=>chipHTML(ctx,it)).join("")+`</div>`;
   });
-  h+=`</div><div style="margin-top:10px"><b style="font-size:12px">Grids</b> <span style="font-size:11px;color:var(--text-dim)">drop cargo here</span>`+
-     (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red);margin-left:8px">✗ ${sim.errors.length} problem(s)</span>`
-                       :`<span class="pill clean" style="margin-left:8px">✓ layout valid</span>`)+`</div>`;
+  // stop selector — "whole trip" shows peak load & every assigned stack; a specific stop shows
+  // only what's actually aboard each grid at that point (loaded at or before it, not yet pulled).
+  const vs=ctx.viewStop;
+  const aboard=(n)=>stacks.filter(it=>it.grid===n && (vs==null || (it.load_stop<=vs && it.pull_stop>vs)));
+  const gLoad=(n)=>vs==null?sim.peak[n]:aboard(n).reduce((a,it)=>a+it.scu,0);
+  h+=`</div><div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12px">Grids</b>`+
+     `<select onchange="leViewStop('${eid}',this.value)" style="width:auto;display:inline-block;font-size:12px;padding:4px 8px">`+
+       `<option value="">Whole trip (peak load)</option>`+
+       sim.stops.map(st=>`<option value="${st.s}"${vs===st.s?" selected":""}>At stop ${st.s+1} — ${displayName(st.loc)}</option>`).join("")+
+     `</select>`+
+     (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red)">✗ ${sim.errors.length} problem(s)</span>`
+                       :`<span class="pill clean">✓ layout valid</span>`)+
+     `<span style="font-size:11px;color:var(--text-dim)">drag cargo between grids</span></div>`;
   h+=`<div class="le-grids" style="margin-top:8px">`;
   ctx.grids.forEach(([n,c])=>{
-    const over=sim.over[n], load=sim.peak[n];
-    const chips=stacks.filter(it=>it.grid===n);
+    const chips=aboard(n), load=gLoad(n), over=load>c;
     h+=`<div class="le-grid${over?" over":""}" ondragover="leOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="leDrop(event,'${eid}','${n}')" onclick="leGridClick('${eid}','${n}')">`+
        `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700"><span>${n}</span><span style="color:${over?"var(--red)":"var(--text-dim)"}">${load}/${c}</span></div>`+
        `<div class="le-bar${over?" over":""}"><span style="width:${Math.min(100,Math.round(load/c*100))}%"></span></div>`+
-       `<div class="flex-badges" style="margin-top:6px">`+(chips.length?chips.map(it=>chipHTML(ctx,it)).join(""):`<span style="font-size:11px;color:var(--text-dim)">empty</span>`)+`</div></div>`;
+       `<div class="flex-badges" style="margin-top:6px">`+(chips.length?chips.map(it=>chipHTML(ctx,it)).join(""):`<span style="font-size:11px;color:var(--text-dim)">empty${vs!=null?" here":""}</span>`)+`</div></div>`;
   });
   h+=`</div></div>`;
   return h;
@@ -872,6 +881,7 @@ function ledgerHTML(stacks, itemCount){
 
 // editor interaction handlers
 function refreshTrip(eid){ const el=document.getElementById("trip-"+eid); if(el) el.innerHTML=tripInner(EDIT[eid]); }
+function leViewStop(eid,v){ EDIT[eid].viewStop=(v===""?null:+v); refreshTrip(eid); }
 function leToggle(eid,code){ const c=EDIT[eid]; if(c.expanded.has(code)) c.expanded.delete(code); else c.expanded.add(code); refreshTrip(eid); }
 function leSelect(eid,id){ const c=EDIT[eid]; c.sel=(c.sel===id?null:id); refreshTrip(eid); }
 function leDrag(ev,eid,id){ ev.dataTransfer.setData("text/plain", eid+":"+id); ev.dataTransfer.effectAllowed="move"; }
