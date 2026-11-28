@@ -4,13 +4,11 @@
   "set": {},
   "modular": {
     "RSI Galaxy": {
-      "base": [["Hangar 1", 16], ["Hangar 2", 16], ["Hangar 3", 16], ["Hangar 4", 16]],
+      "_source": "Grid sizes match sc-cargo.space (galaxy_base / galaxy_cargo / galaxy_medical).",
+      "base": [["Hangar 1", 32], ["Hangar 2", 32]],
       "modules": {
-        "Cargo": [["Module", 656]],
-        "Medical": []
-      },
-      "notes": {
-        "Cargo": "The 656 SCU module is shown as one grid. To split it into zones, use Edit as text."
+        "Cargo": [["Module 1", 256], ["Module 2", 216], ["Module 3", 256]],
+        "Medical": [["Medical", 4]]
       }
     }
   }
