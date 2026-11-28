@@ -29,6 +29,7 @@ Open the hosted page (GitHub Pages) or download `index.html` and open it in any 
 ```
 # Any label for the mission
 Pickup: LOCATION
+Reward: 67k
 Deliver 7 Pressurized Ice to L3
 Deliver 5 Processed Food to L1
 ```
@@ -46,6 +47,9 @@ Deliver 1 Scrap to Baijini from L4
 
 Mission codes (`L2-96`, `BP-20`, …) are generated automatically from pickup + total SCU.
 
+`Reward` is optional. Write it as the game shows it (`67k`, `67.5k`) or just `67`: a number
+under 1,000 counts as thousands. The full figure (`67000`) works too.
+
 ### Finding your ship
 
 Start typing in the ship box to filter the list to names containing what you typed; add
@@ -59,7 +63,7 @@ the grids fill in with that layout, and the last module you used is remembered i
 browser. Changing module replaces any grid edits.
 
 To add or correct a layout, edit `modular` in `scripts/ship_overrides.json`, then run
-`python scripts/refresh_ships.py` (or the **Update ship and location data** action).
+`python scripts/refresh_ships.py` (or the **Update ship, location and commodity data** action).
 
 ### Locations and routes
 
@@ -77,7 +81,16 @@ shows the distance and the number of jumps.
 
 To add another spelling, rename or hide a place, or change how strongly the router avoids
 jumps (`jump_cost`), edit `scripts/location_overrides.json`, then run
-`python scripts/refresh_locations.py` (or the **Update ship and location data** action).
+`python scripts/refresh_locations.py` (or the **Update ship, location and commodity data** action).
+
+### Commodities
+
+Commodity fields search the list UEX publishes, and you can still type any other name.
+Names your imported logs mention are added to the list in your browser.
+
+To add a name UEX doesn't have, or rename or hide one, edit
+`scripts/commodity_overrides.json`, then run `python scripts/refresh_commodities.py` (or
+the **Update ship, location and commodity data** action).
 
 ## Add a mission from logs
 

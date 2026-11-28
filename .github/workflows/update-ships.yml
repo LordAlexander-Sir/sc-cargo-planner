@@ -1,7 +1,7 @@
-name: Update ship and location data
+name: Update ship, location and commodity data
 
-# Refreshes the ship list and the location/distance data embedded in index.html from the UEX
-# API and commits any change, so the planner stays current as CIG adds ships and places.
+# Refreshes the ship list, location/distance data and commodity list embedded in index.html
+# from the UEX API and commits any change, so the planner stays current as CIG adds ships and places.
 # GitHub Pages redeploys on the push. Runs weekly, and on demand from the Actions tab.
 on:
   schedule:
@@ -30,6 +30,9 @@ jobs:
       - name: Refresh locations from UEX
         if: success() || failure()
         run: python scripts/refresh_locations.py
+      - name: Refresh commodities from UEX
+        if: success() || failure()
+        run: python scripts/refresh_commodities.py
       - name: Commit if changed
         if: success() || failure()
         run: |
@@ -37,7 +40,7 @@ jobs:
             git config user.name "ship-updater[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add index.html
-            git commit -m "chore: refresh ship and location data from UEX ($(date -u +%Y-%m-%d))"
+            git commit -m "chore: refresh ship, location and commodity data from UEX ($(date -u +%Y-%m-%d))"
             git push
             echo "Data updated."
           else
