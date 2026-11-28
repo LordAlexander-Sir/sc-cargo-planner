@@ -222,6 +222,29 @@ details summary:hover { color:var(--cyan); }
 .le-bar>span { display:block; height:100%; background:var(--green); transition:width .15s; }
 .le-bar.over>span { background:var(--red); }
 
+/* ── ADD A MISSION FROM LOGS ── */
+.log-drop { border:1px dashed var(--border2); border-radius:5px; padding:10px 12px; margin-top:8px; }
+.log-drop.over { border-color:var(--cyan); background:var(--cyan-dim); }
+.log-card { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:12px 14px; margin-top:10px; }
+.log-card.off .log-body { opacity:.45; }
+.log-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.log-head input[type=checkbox] { width:16px; height:16px; cursor:pointer; }
+.log-title { font-weight:700; color:var(--text-bright); font-size:13px; }
+.log-when { font-size:12px; color:var(--text-dim); }
+.log-status { margin-left:auto; }
+.log-sub { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); margin:10px 0 4px; }
+.log-row { display:flex; flex-wrap:wrap; gap:6px; align-items:flex-start; margin-bottom:6px; }
+.log-row > .log-word { font-size:13px; color:var(--text-dim); padding-top:8px; }
+.log-row input.log-scu { width:90px; }
+.log-row input.log-comm { width:220px; }
+.log-row button { margin:0; }
+.log-place { flex:1; min-width:230px; }
+.log-note { font-size:12px; color:var(--text-dim); margin-top:3px; line-height:1.5; }
+.log-note.need { color:var(--gold); }
+.log-note:empty { display:none; }
+.log-note button { padding:3px 10px; margin:0 0 0 8px; }
+input.need { border-color:var(--gold) !important; }
+
 @media print { .noprint { display:none; } body { padding:0; background:#fff; } header { display:none; } .help-i { display:none; } }
 </style>
 </head>
@@ -302,6 +325,24 @@ Baijini"></textarea>
     </div>
     <button id="copybtn" onclick="copyPrompt()" style="margin-top:8px">Copy transcription prompt</button>
     <textarea id="aiprompt" rows="7" readonly style="margin-top:6px"></textarea>
+  </details>
+
+  <details id="log-import" style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:10px 14px;margin:14px 0">
+    <summary>Add a mission from logs<span class="help-wrap"><span class="help-i" onclick="toggleHelp(this,event)">?</span><span class="help-pop"><b>Fill in contracts from Game.log</b><br>Star Citizen writes your accepted contracts to <code>Game.log</code>. This reads the hauling ones that are still open and asks you only for what the log doesn't say.<br><br><b>Before accepting a contract, have nothing tracked.</b> The game only logs the cargo and drop-off points when it tracks the new contract for you.<br><br>The log doesn't name pickup stations. Answer once and this browser remembers that station.<br><br>On Windows, start the planner with <b>Start Planner.cmd</b> and the log is read for you. The file is read on your computer and never uploaded.</span></span></summary>
+    <p class="hint" id="log-source"></p>
+    <div class="log-drop" id="log-drop">
+      <button class="primary" id="log-pick" type="button">Import log</button>
+      <button id="log-refresh" type="button" hidden>Check for new contracts</button>
+      <input type="file" id="log-file" accept=".log" multiple hidden>
+      <div class="hint" id="log-help">Choose or drop <code>Game.log</code> from your <code>StarCitizen\LIVE</code> folder. If you've restarted the game since accepting a contract, add the recent files in <code>logbackups</code> too.</div>
+    </div>
+    <div id="log-summary" aria-live="polite"></div>
+    <div id="log-start"></div>
+    <div id="log-results"></div>
+    <div id="log-actions" hidden>
+      <button class="primary" id="log-add" type="button" style="margin-top:10px">Add to the mission list ↓</button>
+      <div class="log-note" id="log-added" aria-live="polite"></div>
+    </div>
   </details>
 
   <details style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:10px 14px;margin:14px 0">
@@ -466,7 +507,7 @@ const LOCATION_DATA={
 ["MIC-L5 Modern Icarus",68,343,"MicroTech",["micl5","micl5modernicarus","micl5modernicarusstation","microtechl5","microtechlagrangepoint5","modernicarus","modernicarusstation"],["microtech","stanton"]],
 ["Moreland Hills",68,190,"MicroTech",["morelandhills"],["microtech","stanton"]],
 ["Narena's Rest",64,242,"Bloom",["narenasrest"],["bloom","pyro"]],
-["New Babbage",68,190,"MicroTech",["newbabbage"],["microtech","stanton"]],
+["New Babbage",68,190,"MicroTech",["nbintspaceport","newbabbage"],["microtech","stanton"]],
 ["NT-999-XX",68,59,"Yela",["nt999xx"],["crusader","stanton","yela"]],
 ["NT-999-XXII",68,59,"Yela",["nt999ii","nt999xxii"],["crusader","stanton","yela"]],
 ["Nuen Waste Management",68,59,"Daymar",["nuen","nuenwastemanagement"],["crusader","daymar","stanton"]],
@@ -1543,7 +1584,7 @@ function attachLocationPicker(input,placeholder){
   createCombo({input, key:input.id||`loc${++pickerCount}`, items:locationItems, noun:"location",
     emptyText:"Not in the list. Your text will be used as typed.",
     current:()=>input.value.trim() ? normalizeLoc(input.value) : null,
-    pick:place=>{ input.value=place.name; }});
+    pick:place=>{ input.value=place.name; input.dispatchEvent(new Event("change",{bubbles:true})); }});
 }
 
 // Build N empty capacity rows, then let redistribute() fill them by splitting the ship's
@@ -1707,6 +1748,457 @@ function initBuilder(){
   addDeliveryRow();
 }
 
+// ---- Add a mission from logs ----
+// Game.log gives each contract objective a map position but never names a pickup station.
+// These positions (metres) were matched to stations in real logs and contract screens; what
+// you answer is saved in this browser and takes priority.
+const LOG_SEED=[
+  ["Seraphim Station",5876098,-1384207,5565883],
+  ["Everus Harbor",-507742,-903464,496489],
+  ["Port Tressler",561471,545853,808832],
+  ["Baijini Point",-771961,-321347,-359509],
+  ["Levski",-9641672903,-11490734474,-93643],
+  ["Orison",5296874,-872491,5280604],["Orison",5295517,-863194,5282237],
+  ["New Babbage",520264,435189,736191],["New Babbage",520144,432148,736785],
+  ["Area 18",-748272,-103662,-263812],
+  ["Lorville",-328668,-756980,566540],
+  ["MIC-L2 Long Forest",4947744,7731985,-10634827],
+  ["MIC-L3 Endless Odyssey",4952014,7689373,-10590411],
+  ["HUR-L4 Melodic Fields",2399289,-4056976,666284],
+  ["ARC-L2 Lively Pathway",4287404,-602530,-301922],
+  ["CRU-L4 Shallow Fields",-599667,4147668,-2174784],
+  ["Rayari Anvik Research Outpost",-184632,-127794,84724],
+  ["Rayari Cantwell Research Outpost",-217175,215278,142842]
+].map(([n,...p])=>({n,p}));
+const LOG_SAME_M=100;      // this close is the same station
+const LOG_NEAR_M=10000;    // this close is worth suggesting, but you confirm it
+const LOG_LOCAL_M=20000;   // tiny coordinates are measured from the station itself: ambiguous
+const LOG_STALE_H=24;      // older contracts may have expired without the log saying so
+const LOG_NAMES={"NB Int. Spaceport":"New Babbage"};
+const LOG_KEY="sc-log-positions";
+
+const logWide=p=>!!p && Math.hypot(...p)>LOG_LOCAL_M;
+const logGap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+function logSaved(){
+  try{ const a=JSON.parse(localStorage.getItem(LOG_KEY)||"[]");
+       return Array.isArray(a) ? a.filter(e=>e && typeof e.n==="string" && Array.isArray(e.p)) : []; }
+  catch(e){ return []; }
+}
+function logRemember(name,pos,by){
+  if(!name || !logWide(pos)) return;
+  const all=logSaved();
+  // an answer of yours replaces anything at that spot; a name read from a log never replaces yours
+  if(by!=="user" && all.some(e=>e.by==="user" && logGap(e.p,pos)<LOG_SAME_M)) return;
+  const keep=all.filter(e=>logGap(e.p,pos)>=LOG_SAME_M);
+  keep.push({n:name,p:pos,by});
+  try{ localStorage.setItem(LOG_KEY,JSON.stringify(keep.slice(-500))); }catch(e){}
+}
+// Which station is at this position? -> {name, state:"ok"|"confirm", km} or {state:"ask"}
+function logMatch(pos){
+  if(!logWide(pos)) return {state:"ask"};
+  const saved=logSaved();
+  const tiers=[saved.filter(e=>e.by==="user"), saved.filter(e=>e.by!=="user"), LOG_SEED];
+  const nearest=list=>list.reduce((best,e)=>{ const d=logGap(e.p,pos); return !best||d<best.d ? {e,d} : best; },null);
+  for(const tier of tiers){
+    const hit=nearest(tier);
+    if(hit && hit.d<LOG_SAME_M) return {name:hit.e.n, state:"ok"};
+  }
+  const near=nearest(tiers.flat());
+  return near && near.d<LOG_NEAR_M ? {name:near.e.n, state:"confirm", km:near.d/1000} : {state:"ask"};
+}
+
+// Read log text. files: [{name, text}] -> {contracts, closed, named, route, latest}
+function parseGameLogs(files){
+  const all=new Map(), named=[];
+  let route=null, latest="";
+  const get=(id,time)=>{
+    if(!all.has(id)) all.set(id,{id,contract:"",title:"",accepted:null,seen:time,ended:null,marks:{},lines:{}});
+    return all.get(id);
+  };
+  const stamp=/^<(\d{4}-\d\d-\d\dT[\d:.]+Z)>/;
+  const firstTime=f=>(f.text.match(/<(\d{4}-\d\d-\d\dT[\d:.]+Z)>/)||[])[1]||"";
+  [...files].sort((a,b)=>firstTime(a).localeCompare(firstTime(b))).forEach(file=>{
+    file.text.split(/\r?\n/).forEach(l=>{
+      const t=(l.match(stamp)||[])[1];
+      if(!t || /^<[^>]+>\s{3}/.test(l)) return;           // wrapped continuation lines
+      if(t>latest) latest=t;
+      let m;
+      if(l.includes("CreateMarker")){
+        m=l.match(/missionId \[([\w-]+)\].*?contract \[([^\]]*)\].*?objectiveId \[([\w-]+)\].*?x: ([-\d.]+), y: ([-\d.]+), z: ([-\d.]+)/);
+        if(!m) return;
+        const c=get(m[1],t), pos=[+m[4],+m[5],+m[6]];
+        c.contract=m[2];
+        if(!logWide(c.marks[m[3]]) || logWide(pos)) c.marks[m[3]]=pos;
+      } else if(l.includes('Added notification "')){
+        m=l.match(/"Contract (Accepted|Complete|Failed): +(.*?) ?: ".*?MissionId: \[([\w-]+)\]/);
+        if(m){
+          const c=get(m[3],t); c.title=m[2].trim();
+          if(m[1]==="Accepted") c.accepted=t; else c.ended=m[1];
+          return;
+        }
+        m=l.match(/"New Objective: Deliver (?:(\d+)\/(\d+) SCU of (.*?) |.*? )to ([^"]*?): ".*?MissionId: \[([\w-]+)\], ObjectiveId: \[([\w-]+)\]/);
+        if(!m) return;
+        const c=get(m[5],t), dest=m[4].replace(/'s Freight Elevator$/,"").replace(/\.$/,"").trim();
+        if(c.marks[m[6]]) named.push({dest,pos:c.marks[m[6]]});
+        if(m[2]) c.lines[m[6]]={done:+m[1], total:+m[2], commodity:m[3].trim(), dest};
+      } else if(l.includes("<EndMission>")){
+        m=l.match(/MissionId\[([\w-]+)\].*?CompletionType\[(\w+)\]/);
+        if(m) get(m[1],t).ended=m[2];
+      } else if(l.includes("Projected Start Location is")){
+        m=l.match(/Projected Start Location is (.*?) for route to destination/);
+        if(m) route={name:m[1].trim(), time:t};
+      }
+    });
+  });
+  const haul=[...all.values()].filter(c=>/haul/i.test(c.contract) || /cargo haul/i.test(c.title));
+  const open=haul.filter(c=>!c.ended).sort((a,b)=>(a.accepted||a.seen).localeCompare(b.accepted||b.seen));
+  return {contracts:open, closed:haul.length-open.length, named, route, latest};
+}
+
+const logClean=s=>String(s||"").replace(/[<>\r\n]/g," ").replace(/\s+/g," ").trim();
+const logTag=id=>`[log ${id.slice(0,6)}]`;
+const logInList=id=>document.getElementById("missions").value.includes(logTag(id));
+const logIndex=id=>+id.slice(id.lastIndexOf("_")+1)||0;
+
+// A station the log named (or didn't), turned into a field: {value, state, note, pos}
+function logPlaceField(text,pos){
+  const name=LOG_NAMES[text]||text||"";
+  const vague=/^(Stanton|Pyro|Nyx) System$/.test(name);
+  if(name && !vague){
+    const r=resolvePlace(name);
+    if(r.place) return {pos, value:r.place.name, state:"ok", note:""};
+  }
+  const hit=logMatch(pos);
+  if(hit.state==="ok") return {pos, value:hit.name, state:"ok", note:vague?`The log only says "${name}"; matched by map position.`:"Matched by map position."};
+  if(name && !vague) return {pos, value:name, state:"confirm",
+    note:resolvePlace(name).choices ? "More than one station has this name. Pick the right one." : "Not in the station list. Check it, or pick a station."};
+  if(hit.state==="confirm") return {pos, value:hit.name, state:"confirm", note:`Closest known station, ${hit.km.toFixed(1)} km from the marker. Is it right?`};
+  return {pos, value:"", state:"ask", note:vague?`The log only says "${name}". Which station?`:"The log doesn't name this station. Which one is it?"};
+}
+function logGuessCommodity(contract){
+  const text=contract.replace(/Aluminium/gi,"Aluminum").replace(/_/g,"").toLowerCase();
+  const found=COMMODITIES.filter(c=>text.includes(c.replace(/ /g,"").toLowerCase()));
+  return found.length===1 ? found[0] : "";
+}
+// A parsed contract -> what gets shown and asked
+function logEntry(c,latest){
+  const byKind=kind=>Object.keys(c.marks).filter(k=>k.startsWith(kind)).sort((a,b)=>logIndex(a)-logIndex(b));
+  const pickups=byKind("pickup").map(k=>logPlaceField("",c.marks[k]));
+  if(!pickups.length) pickups.push(logPlaceField(""));
+  const drops=byKind("dropoff");
+  const split=()=>pickups.map(()=>"");
+  const lineIds=Object.keys(c.lines).sort((a,b)=>logIndex(a)-logIndex(b));
+  let rows=lineIds.map(k=>{
+    const line=c.lines[k];
+    // several deliveries to one station can share a single marker
+    const pos=c.marks[k] || (drops.length===1 ? c.marks[drops[0]] : undefined);
+    return {commodity:line.commodity, total:line.total, done:line.done, scu:String(line.total), split:split(), dest:logPlaceField(line.dest,pos)};
+  });
+  const noDetails=!rows.length;
+  if(noDetails) rows=(drops.length?drops:[null]).map(k=>(
+    {commodity:logGuessCommodity(c.contract), total:null, done:0, scu:"", split:split(), dest:logPlaceField("",k?c.marks[k]:undefined)}));
+  const when=c.accepted||c.seen;
+  const ageH=(Date.parse(latest)-Date.parse(when))/36e5;
+  const title=c.title||"Hauling contract";
+  return {id:c.id, title, label:title, when, stale:ageH>LOG_STALE_H, noDetails, pickups, rows, reward:"",
+    include:!(ageH>LOG_STALE_H) && !logInList(c.id),
+    signature:JSON.stringify([c.marks,c.lines])};
+}
+
+// What still needs an answer before this contract can be added
+function logProblems(e){
+  const out=[];
+  const place=(f,what)=>{
+    if(!f.value.trim()) out.push(`${what}: which station?`);
+    else if(f.state==="confirm") out.push(`${what}: confirm the station`);
+    else if(resolvePlace(f.value).choices) out.push(`${what}: more than one station matches`);
+  };
+  const whole=v=>/^\d+$/.test(String(v).trim());
+  e.pickups.forEach((f,i)=>place(f,e.pickups.length>1?`Pickup ${i+1}`:"Pickup"));
+  e.rows.forEach((r,i)=>{
+    const what=`Delivery ${i+1}`;
+    if(!r.commodity.trim()) out.push(`${what}: which commodity?`);
+    place(r.dest,what);
+    if(e.pickups.length<2){ if(!whole(r.scu) || +r.scu<1) out.push(`${what}: how many SCU?`); return; }
+    const given=r.split.filter(v=>String(v).trim()!=="");
+    const sum=given.reduce((a,v)=>a+(+v),0);
+    if(!given.every(whole) || sum<1) out.push(`${what}: how much comes from each pickup?`);
+    else if(r.total!==null && sum!==r.total) out.push(`${what}: pickups add up to ${sum} of ${r.total} SCU`);
+  });
+  if(!e.rows.length) out.push("Add a delivery");
+  if(String(e.reward).trim() && !whole(e.reward)) out.push("Reward must be a whole number");
+  return out;
+}
+// The contract in the planner's mission format
+function logBlock(e){
+  const station=f=>normalizeLoc(logClean(f.value).replace(/,/g," "));
+  const lines=[`# ${logClean(e.label)||"Mission"} ${logTag(e.id)}`, `Pickup: ${station(e.pickups[0])}`];
+  if(String(e.reward).trim()) lines.push(`Reward: ${+e.reward}`);
+  e.rows.forEach(r=>{
+    const what=logClean(r.commodity), to=station(r.dest);
+    if(e.pickups.length<2){ lines.push(`Deliver ${+r.scu} ${what} to ${to}`); return; }
+    r.split.forEach((v,i)=>{ if(+v>0) lines.push(`Deliver ${+v} ${what} to ${to} from ${station(e.pickups[i])}`); });
+  });
+  return lines.join("\n");
+}
+
+// ---- the section on the page ----
+const LOG_UI={entries:[], helper:false, follow:false, serial:0};
+const logEl=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; };
+const logFields=()=>LOG_UI.entries.flatMap(e=>e.pickups.concat(e.rows.map(r=>r.dest)));
+
+// An answer for one marker also answers every other contract that uses the same marker
+function logShare(from){
+  if(!logWide(from.pos) || !from.value.trim()) return;
+  logFields().forEach(f=>{
+    if(f===from || f.byUser || !f.pos || logGap(f.pos,from.pos)>=LOG_SAME_M) return;
+    Object.assign(f,{value:from.value, state:"ok", note:"Filled from your answer for the same marker."});
+    if(f.input) f.input.value=f.value;
+  });
+}
+function logRefreshCards(){
+  LOG_UI.entries.forEach(logPaint);
+  const ready=LOG_UI.entries.filter(e=>e.include && !logProblems(e).length).length;
+  document.getElementById("log-add").textContent=`Add ${ready} ready contract${ready===1?"":"s"} to the mission list ↓`;
+}
+function logPaint(e){
+  const u=e.ui; if(!u) return;
+  const problems=logProblems(e), listed=logInList(e.id);
+  u.card.classList.toggle("off",!e.include);
+  u.check.checked=e.include;
+  u.status.textContent=listed ? "In your mission list" : problems.length ? `${problems.length} to answer` : "Ready";
+  u.status.className="log-status pill "+(listed?"":problems.length?"mixed":"clean");
+  e.pickups.concat(e.rows.map(r=>r.dest)).forEach(f=>{
+    if(!f.input) return;
+    const need=!f.value.trim() || f.state==="confirm" || !!resolvePlace(f.value).choices;
+    f.input.classList.toggle("need",need);
+    f.noteEl.className="log-note"+(need?" need":"");
+    const unlisted=!need && !positionOf(normalizeLoc(f.value));
+    const text=unlisted ? "Not in the station list, so its distances will be guesses." : f.note;
+    f.textEl.textContent=text;
+    f.yes.hidden=!(f.state==="confirm" && f.value.trim() && !resolvePlace(f.value).choices);
+    f.noteEl.hidden=!text && f.yes.hidden;
+  });
+  e.rows.forEach(r=>{
+    if(r.commInput) r.commInput.classList.toggle("need",!r.commodity.trim());
+    if(r.scuInput) r.scuInput.classList.toggle("need",!(+r.scu>=1));
+    if(r.splitInputs){
+      const sum=r.split.reduce((a,v)=>a+(+v||0),0);
+      const bad=sum<1 || (r.total!==null && sum!==r.total);
+      r.splitInputs.forEach(i=>i.classList.toggle("need",bad));
+      r.sumEl.className="log-note"+(bad?" need":"");
+      r.sumEl.textContent=r.total===null ? `${sum} SCU in total` : `${sum} of ${r.total} SCU`;
+    }
+  });
+}
+function logInput(cls,value,label,onInput,type="text",hint=label){
+  const i=logEl("input",cls); i.type=type; i.value=value; i.setAttribute("aria-label",label); i.placeholder=hint;
+  if(type==="number") i.min="0";
+  i.addEventListener("input",()=>{ onInput(i.value); logRefreshCards(); });
+  return i;
+}
+// builds the search box for one station field inside `parent`
+function logPlaceInput(parent,field,label){
+  const box=logEl("div","log-place");
+  const input=logEl("input"); input.type="text"; input.id=`log-place-${++LOG_UI.serial}`; input.value=field.value;
+  input.setAttribute("aria-label",label);
+  const note=logEl("div","log-note"), text=logEl("span"), yes=logEl("button","","Yes, use it"); yes.type="button";
+  yes.onclick=()=>{ Object.assign(field,{state:"ok",note:"",byUser:true}); logShare(field); logRefreshCards(); };
+  note.append(text,yes); box.append(input,note); parent.append(box);
+  attachLocationPicker(input,label);
+  Object.assign(field,{input, noteEl:note, textEl:text, yes});
+  const typed=()=>{ Object.assign(field,{value:input.value, state:input.value.trim()?"ok":"ask", note:"", byUser:!!input.value.trim()}); };
+  input.addEventListener("input",()=>{ typed(); logRefreshCards(); });
+  // fires on leaving the box and on choosing from the list, including re-choosing a suggestion
+  input.addEventListener("change",()=>{ typed(); logShare(field); logRefreshCards(); });
+}
+function logCard(e){
+  const card=logEl("div","log-card"), head=logEl("div","log-head"), body=logEl("div","log-body");
+  const check=logEl("input"); check.type="checkbox"; check.setAttribute("aria-label",`Include ${e.title}`);
+  check.onchange=()=>{ e.include=check.checked; logRefreshCards(); };
+  const status=logEl("span","log-status pill");
+  head.append(check, logEl("span","log-title",e.title),
+    logEl("span","log-when",`accepted ${new Date(e.when).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`), status);
+  card.append(head,body);
+  e.ui={card,check,status};
+  document.getElementById("log-results").append(card);
+  if(e.stale) body.append(logEl("div","log-note need","Accepted more than a day before the end of this log, so it may have expired. Tick it if you still have it."));
+  if(e.noDetails) body.append(logEl("div","log-note need","The log has no cargo details for this contract, usually because something else was tracked when you accepted it. Fill them in from your contract screen, or untick it."));
+
+  body.append(logEl("div","log-sub",e.pickups.length>1?"Pickups":"Pickup"));
+  e.pickups.forEach((f,i)=>{
+    const row=logEl("div","log-row");
+    if(e.pickups.length>1) row.append(logEl("span","log-word",`${i+1}`));
+    body.append(row);
+    logPlaceInput(row,f,"Pickup station");
+  });
+
+  body.append(logEl("div","log-sub","Deliveries"));
+  const list=logEl("div"); body.append(list);
+  const addRow=r=>{
+    const row=logEl("div","log-row"); list.append(row);
+    r.splitInputs=null; r.scuInput=null;
+    if(e.pickups.length<2){
+      r.scuInput=logInput("log-scu",r.scu,"SCU",v=>r.scu=v,"number"); row.append(r.scuInput);
+    }
+    r.commInput=logInput("log-comm",r.commodity,"Commodity",v=>r.commodity=v);
+    r.commInput.setAttribute("list","commodities");
+    row.append(r.commInput, logEl("span","log-word","to"));
+    logPlaceInput(row,r.dest,"Destination");
+    if(e.noDetails){
+      const x=logEl("button","","✕"); x.type="button"; x.title="remove";
+      x.onclick=()=>{ e.rows.splice(e.rows.indexOf(r),1); row.remove(); if(r.splitRow) r.splitRow.remove(); logRefreshCards(); };
+      row.append(x);
+    }
+    if(e.pickups.length>1){
+      const parts=logEl("div","log-row"); list.append(parts); r.splitRow=parts;
+      parts.append(logEl("span","log-word","SCU from each pickup:"));
+      r.splitInputs=r.split.map((v,i)=>logInput("log-scu",v,`From pickup ${i+1}`,val=>{
+        r.split[i]=val; r.touched=r.touched||[]; r.touched[i]=true;
+        // with two pickups and a known total, the other one is whatever is left
+        if(r.split.length===2 && r.total!==null && !r.touched[1-i]){
+          const rest=r.total-(+val);
+          r.split[1-i]= val!=="" && rest>=0 ? String(rest) : "";
+          r.splitInputs[1-i].value=r.split[1-i];
+        }
+      },"number",`Pickup ${i+1}`));
+      parts.append(...r.splitInputs);
+      r.sumEl=logEl("span","log-note"); parts.append(r.sumEl);
+    }
+    if(r.done>0) list.append(logEl("div","log-note",`The log shows ${r.done} SCU already delivered here. Adjust if you only need the rest.`));
+  };
+  e.rows.forEach(addRow);
+  if(e.noDetails){
+    const more=logEl("button","","+ delivery"); more.type="button";
+    more.onclick=()=>{ const r={commodity:"",total:null,done:0,scu:"",split:e.pickups.map(()=>""),dest:logPlaceField("")}; e.rows.push(r); addRow(r); logRefreshCards(); };
+    body.append(more);
+  }
+
+  body.append(logEl("div","log-sub","Reward aUEC (optional)"));
+  const pay=logEl("div","log-row");
+  pay.append(logInput("log-comm",e.reward,"Reward in aUEC",v=>e.reward=v,"number","From the contract screen"));
+  body.append(pay);
+}
+function logShowStart(route){
+  const box=document.getElementById("log-start"); box.innerHTML="";
+  if(!route) return;
+  const r=resolvePlace(LOG_NAMES[route.name]||route.name);
+  const choices=r.place ? [r.place] : (r.choices||[]).slice(0,4);
+  if(!choices.length) return;
+  const line=logEl("div","log-note",`Your last route in the log started at ${route.name}, ${new Date(route.time).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}. Use as current location:`);
+  choices.forEach(p=>{
+    const b=logEl("button","",p.name); b.type="button";
+    b.onclick=()=>{ document.getElementById("start").value=p.name; b.textContent=`${p.name} ✓`; };
+    line.append(b);
+  });
+  box.append(line);
+}
+// Read the files and (re)draw the cards, keeping anything already answered
+function importLogs(files,asOf=""){
+  const found=parseGameLogs(files);
+  if(asOf>found.latest) found.latest=asOf;
+  found.named.forEach(({dest,pos})=>{ const r=resolvePlace(LOG_NAMES[dest]||dest); if(r.place) logRemember(r.place.name,pos,"log"); });
+  const before=new Map(LOG_UI.entries.map(e=>[e.id,e]));
+  LOG_UI.entries=found.contracts.map(c=>{
+    const fresh=logEntry(c,found.latest), old=before.get(c.id);
+    if(!old) return fresh;
+    if(old.signature===fresh.signature) return old;
+    return Object.assign(fresh,{label:old.label, reward:old.reward, include:old.include});
+  });
+  document.getElementById("log-results").innerHTML="";
+  LOG_UI.entries.forEach(logCard);
+  logFields().filter(f=>f.byUser).forEach(logShare);
+  const n=LOG_UI.entries.length;
+  const summary=document.getElementById("log-summary");
+  summary.className=n?"log-note":"log-note need";
+  summary.textContent = n
+    ? `${n} open hauling contract${n===1?"":"s"} found.${found.closed?` ${found.closed} completed or abandoned left out.`:""}`
+    : `No open hauling contracts found.${found.closed?` ${found.closed} completed or abandoned left out.`:""} If you restarted the game since accepting one, add the recent files in logbackups.`;
+  logShowStart(found.route);
+  document.getElementById("log-actions").hidden=!n;
+  document.getElementById("log-added").textContent="";
+  logRefreshCards();
+}
+function logAddReady(){
+  const chosen=LOG_UI.entries.filter(e=>e.include);
+  const ready=chosen.filter(e=>!logProblems(e).length), waiting=chosen.length-ready.length;
+  const msg=document.getElementById("log-added");
+  const fresh=ready.filter(e=>!logInList(e.id));
+  if(fresh.length){
+    const ta=document.getElementById("missions");
+    ta.value=(ta.value.trim()?ta.value.trimEnd()+"\n\n":"")+fresh.map(logBlock).join("\n\n");
+    ta.scrollTop=ta.scrollHeight;
+  }
+  ready.forEach(e=>{
+    e.pickups.concat(e.rows.map(r=>r.dest)).forEach(f=>{ if(f.byUser) logRemember(normalizeLoc(f.value),f.pos,"user"); });
+    e.include=false;
+  });
+  const skipped=ready.length-fresh.length;
+  msg.className="log-note"+(waiting||!ready.length?" need":"");
+  msg.textContent=[
+    fresh.length ? `Added ${fresh.length} to the mission list.` : "Nothing added.",
+    skipped ? `${skipped} already in the list.` : "",
+    waiting ? `${waiting} still need${waiting===1?"s":""} answers (highlighted).` : "",
+    !chosen.length ? "Tick the contracts you want." : ""
+  ].filter(Boolean).join(" ");
+  logRefreshCards();
+}
+
+// The Windows helper (Start Planner.cmd) writes log-data.js beside this page. A page can't
+// read the game folder by itself, but it can load that script, and load it again later.
+function logLoadHelper(){
+  return new Promise(done=>{
+    const s=document.createElement("script");
+    window.SC_LOG_DATA=undefined;
+    s.src="log-data.js?t="+Date.now();
+    s.onload=()=>{ s.remove(); const d=window.SC_LOG_DATA; done(d && Array.isArray(d.files) ? d : null); };
+    s.onerror=()=>{ s.remove(); done(null); };
+    document.head.appendChild(s);
+  });
+}
+async function logFromHelper(onlyIfChanged){
+  const data=await logLoadHelper();
+  if(!data || (onlyIfChanged && !LOG_UI.follow)) return false;
+  LOG_UI.helper=LOG_UI.follow=true;
+  document.getElementById("log-refresh").hidden=false;
+  const at=new Date(data.updated).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  document.getElementById("log-source").textContent=`Your log is read automatically while the Start Planner window is open. Last change picked up ${at}.`;
+  const stamp=JSON.stringify(data.files);
+  if(onlyIfChanged && stamp===LOG_UI.stamp) return true;
+  LOG_UI.stamp=stamp;
+  importLogs(data.files,data.updated);
+  return true;
+}
+function initLogImport(){
+  const file=document.getElementById("log-file"), drop=document.getElementById("log-drop");
+  const read=async list=>{
+    LOG_UI.follow=false;                         // don't replace hand-picked files behind your back
+    const logs=[...list].filter(f=>/\.log$/i.test(f.name));
+    const summary=document.getElementById("log-summary");
+    if(!logs.length){ summary.className="log-note need"; summary.textContent="Choose a .log file, such as Game.log."; return; }
+    try{
+      const texts=await Promise.all(logs.map(async f=>({name:f.name, text:await f.text()})));
+      importLogs(texts);
+    }catch(e){
+      summary.className="log-note need";
+      summary.textContent="Couldn't read that file. If the game has written to it since you chose it, choose it again.";
+    }
+  };
+  document.getElementById("log-pick").onclick=()=>file.click();
+  file.onchange=()=>{ read(file.files).then(()=>{ file.value=""; }); };
+  drop.addEventListener("dragover",e=>{ e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+  drop.addEventListener("drop",e=>{ e.preventDefault(); drop.classList.remove("over"); read(e.dataTransfer.files); });
+  document.getElementById("log-add").onclick=logAddReady;
+  document.getElementById("log-refresh").onclick=()=>{ LOG_UI.stamp=null; logFromHelper(); };
+  document.getElementById("missions").addEventListener("input",logRefreshCards);
+  // coming back from the game picks up contracts accepted since
+  window.addEventListener("focus",()=>{ if(LOG_UI.follow) logFromHelper(true); });
+  logFromHelper().then(found=>{
+    if(found && LOG_UI.entries.some(e=>e.include)) document.getElementById("log-import").open=true;
+  });
+}
+
 // browsers may restore the chosen ship after load; bring the visible controls in line
 window.addEventListener("pageshow",()=>setTimeout(()=>{ syncModuleBar(); syncShipSearch(); checkGridSum(); },0));
 
@@ -1715,6 +2207,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   initShipPicker();
   initShipSearch();
   attachLocationPicker(document.getElementById("start"),"Search locations…");
+  initLogImport();
   renderEarnings();
   if(document.getElementById("grids").value.trim()) textToRows(); // restore rows from any saved text
   syncModuleBar();

@@ -79,6 +79,44 @@ To add another spelling, rename or hide a place, or change how strongly the rout
 jumps (`jump_cost`), edit `scripts/location_overrides.json`, then run
 `python scripts/refresh_locations.py` (or the **Update ship and location data** action).
 
+## Add a mission from logs
+
+Star Citizen writes your accepted contracts to `Game.log`. The **Add a mission from
+logs** section reads the open hauling contracts, asks you only for what the log doesn't
+say, and adds them to the Missions box.
+
+**Before accepting a contract, have nothing tracked.** In testing, the game logged the
+cargo and drop-off points only when it tracked the new contract for you.
+
+### Getting the log in
+
+- **Automatic (Windows):** double-click **Start Planner.cmd**. It finds your
+  `StarCitizen\LIVE` folder, opens the planner and keeps it supplied while the window
+  stays open. Coming back to the page picks up new contracts. If your game is somewhere
+  unusual it asks for the folder once.
+- **By hand (any device):** press **Import log** or drop `Game.log` onto the section.
+  If you've restarted the game since accepting a contract, add the recent files in
+  `logbackups` too.
+
+A web page can't read the game folder on its own (browsers block folder access under
+`Program Files`), which is why the automatic route needs the launcher. It only reads
+the game folder, writes `log-data.js` and `log-folder.txt` beside `index.html` (both
+ignored by git), and sends nothing anywhere. Browsers keep separate saved data for the
+page opened from your disk and the hosted page.
+
+### What you may be asked
+
+| Question | Why |
+|---|---|
+| Pickup station | The log gives only a map position. Your answer is remembered in this browser. |
+| Confirm a station | The position is close to a known station, but not an exact match. |
+| SCU from each pickup | The log gives only the total for multi-pickup contracts. |
+| Cargo and SCU | The contract wasn't tracked when you accepted it. |
+| Reward (optional) | Current game versions haven't been seen to log it. |
+
+Completed and abandoned contracts are left out. The log format is the game's own and
+can change with any update.
+
 ## What it checks
 
 Every plan must pass, or it shows an error instead:
@@ -95,8 +133,8 @@ grids to go around.
 
 ## Tips
 
-- Screenshots of contract screens can't be read here (no OCR). Type the missions, or
-  have any AI transcribe screenshots into the format above and paste that in.
+- Screenshots of contract screens can't be read here (no OCR). Import your log, type the
+  missions, or have any AI transcribe screenshots into the format above and paste that in.
 - Press **Preview auto route** to see the visit order worked out from UEX's in-game
   distances, including jumps between systems. You can still edit the route by hand; the
   planner guarantees the cargo is correct for whatever order you use.
