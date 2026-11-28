@@ -1,0 +1,39 @@
+name: Update ship list
+
+# Refreshes the embedded ship list in index.html from the UEX vehicles API and commits any
+# change, so the planner stays current as CIG adds/retunes ships. GitHub Pages redeploys on
+# the push. Runs weekly, and on demand from the Actions tab.
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-ships
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh ships from UEX
+        run: python scripts/refresh_ships.py
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain index.html)" ]; then
+            git config user.name "ship-updater[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add index.html
+            git commit -m "chore: refresh ship list from UEX ($(date -u +%Y-%m-%d))"
+            git push
+            echo "Ship list updated."
+          else
+            echo "No changes — ship list already current."
+          fi
