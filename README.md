@@ -20,7 +20,7 @@ every plan is checked against hard rules and won't render if anything is wrong.
 Open the hosted page (GitHub Pages) or download `index.html` and open it in any browser.
 
 1. Enter your ship's grids (`name = capacity`, one per line).
-2. Enter your current location and the route order (one stop per line).
+2. Pick your current location (search the list, or type any other place). The route order is optional.
 3. Paste your missions in the format shown.
 4. Press **Build plan**.
 
