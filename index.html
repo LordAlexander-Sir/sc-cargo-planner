@@ -187,6 +187,14 @@ button:active { transform:scale(.98); }
 .pill { font-size:10px; padding:2px 8px; border-radius:4px; background:var(--surface2); color:var(--text-dim); margin-left:6px; }
 .clean { background:var(--green-dim); color:var(--green); }
 .mixed { background:var(--gold-dim); color:var(--gold); }
+.pk-bad { background:var(--red-dim); color:var(--red); }
+.pk-card { border:1px solid var(--border); border-left:3px solid var(--cyan); border-radius:5px; background:var(--surface2); padding:10px 12px; margin-bottom:8px; font-size:13px; }
+.pk-line { font-size:12px; color:var(--text-dim); margin-top:4px; }
+.pk-line b { color:var(--text); }
+.pk-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:10px; }
+.pk-chk { display:flex; align-items:center; gap:6px; margin:0; }
+.pk-chk input { width:auto; }
+.pk-note { background:var(--gold-dim); border:1px solid var(--gold); color:var(--gold); border-radius:5px; padding:8px 12px; margin-bottom:8px; font-size:12px; }
 
 details summary { cursor:pointer; font-weight:700; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
 details summary:hover { color:var(--cyan); }
@@ -1098,6 +1106,206 @@ function reconcile(items, trips){
   return errs;
 }
 
+// ── On-route trade pickups ──
+// Suggests extra cargo to BUY at one stop of a planned trip and SELL at a later stop of the same
+// route, using only grid space that is free (and carries no other destination) for the whole span.
+// Read-only: it never changes the plan, and plan()/simulate() know nothing about it. Prices come
+// live from UEX when the button is pressed (public, no token), are cached ~30 min in localStorage,
+// and fall back to the last saved copy if UEX can't be reached.
+const PK_KEY="sc-uex-trade-v1", PK_TTL_MS=30*60*1000, PK_TOP=5;
+const PK_HOSTS=["https://api.uexcorp.space/2.0","https://api.uexcorp.uk/2.0"];
+const PK={raw:null, data:null, loading:false, note:"", illegal:false};
+
+const pkEsc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function pkAge(ms){
+  const m=Math.max(0,Math.round(ms/60000));
+  if(m<60) return m+" min";
+  const h=Math.round(m/60); return h<48 ? h+" h" : Math.round(h/24)+" days";
+}
+async function pkGet(path){
+  let last;
+  for(const host of PK_HOSTS){
+    try{
+      const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),25000);
+      const r=await fetch(host+"/"+path,{signal:ctl.signal,headers:{Accept:"application/json"}});
+      clearTimeout(t);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const j=await r.json();
+      if(!j||j.status!=="ok"||!Array.isArray(j.data)) throw new Error("unexpected reply");
+      return j.data;
+    }catch(e){ last=e; }
+  }
+  throw last||new Error("no reply");
+}
+// Download and keep only the fields the suggestions use, so the saved copy stays small.
+async function pkDownload(){
+  const [prices,commodities,terminals]=await Promise.all([
+    pkGet("commodities_prices_all"), pkGet("commodities"), pkGet("terminals?type=commodity")]);
+  return {
+    ts:Date.now(),
+    prices:prices.map(p=>({c:p.id_commodity,t:p.id_terminal,pb:+p.price_buy||0,ps:+p.price_sell||0,
+      sb:+p.scu_buy||0,sba:+p.scu_buy_avg||0,ss:+p.scu_sell||0,ssa:+p.scu_sell_avg||0,
+      z:p.container_sizes||"",d:+p.date_modified||0})),
+    commodities:commodities.map(c=>({id:c.id,n:c.name,il:c.is_illegal?1:0,
+      hz:(c.is_explosive||c.is_volatile_qt||c.is_volatile_time)?1:0,live:c.is_available_live===0?0:1})),
+    terminals:terminals.filter(t=>t.is_available_live!==0).map(t=>({id:t.id,s:t.id_star_system,
+      n:[t.space_station_name,t.outpost_name,t.city_name,t.nickname].filter(Boolean)})),
+  };
+}
+function pkLoadSaved(){
+  try{
+    const o=JSON.parse(localStorage.getItem(PK_KEY)||"null");
+    if(o&&o.ts&&Array.isArray(o.prices)&&Array.isArray(o.commodities)&&Array.isArray(o.terminals)) return o;
+  }catch(e){}
+  return null;
+}
+function pkSave(raw){ try{ localStorage.setItem(PK_KEY,JSON.stringify(raw)); }catch(e){} }
+// Index by planner place: the cheapest buy and the best-paying sell for each commodity there.
+// A terminal belongs to the place its station / outpost / city name resolves to (same star system);
+// terminals that match no place can't be on a route, so they are dropped.
+function pkIndex(raw){
+  const placeOf=new Map();
+  raw.terminals.forEach(t=>{
+    for(const name of t.n){
+      const r=resolvePlace(name);
+      if(r.place && r.place.sys==t.s){ placeOf.set(t.id,r.place.name); break; }
+    }
+  });
+  const comm=new Map(raw.commodities.map(c=>[c.id,c]));
+  const byPlace=new Map();
+  raw.prices.forEach(p=>{
+    const place=placeOf.get(p.t), c=comm.get(p.c);
+    if(!place||!c||!c.live) return;
+    let e=byPlace.get(place); if(!e){ e={buys:new Map(),sells:new Map()}; byPlace.set(place,e); }
+    if(p.pb>0&&p.sb>0){ const o=e.buys.get(p.c); if(!o||p.pb<o.pb||(p.pb===o.pb&&p.sb>o.sb)) e.buys.set(p.c,p); }
+    if(p.ps>0&&p.ss>0){ const o=e.sells.get(p.c); if(!o||p.ps>o.ps) e.sells.set(p.c,p); }
+  });
+  return {ts:raw.ts, byPlace, comm};
+}
+async function pkEnsure(force){
+  if(PK.loading) return;
+  const saved=PK.raw||pkLoadSaved();
+  if(!force && saved && Date.now()-saved.ts<PK_TTL_MS){ PK.raw=saved; PK.data=pkIndex(saved); PK.note=""; return; }
+  PK.loading=true; PK.note=""; pkRepaint();
+  try{
+    const raw=await pkDownload();
+    PK.raw=raw; PK.data=pkIndex(raw); pkSave(raw);
+  }catch(e){
+    if(saved){ PK.raw=saved; PK.data=pkIndex(saved); PK.note=`Couldn't reach UEX (${e.message}); showing the copy saved ${pkAge(Date.now()-saved.ts)} ago.`; }
+    else { PK.data=null; PK.note=`Couldn't reach UEX (${e.message}), and there is no saved copy. Try again in a moment.`; }
+  }
+  PK.loading=false;
+}
+
+// Box sizes both terminals handle ("1,2,4,8,16,24,32"), biggest first. Unknown on one side = the other's.
+function pkSizes(a,b){
+  const parse=s=>String(s||"").split(",").map(x=>parseInt(x,10)).filter(n=>n>0);
+  const A=parse(a), B=parse(b);
+  const set=A.length&&B.length ? A.filter(n=>B.includes(n)) : (A.length?A:B);
+  return set.sort((x,y)=>y-x);
+}
+// Fill the free grids (largest gap first) with whole boxes, up to `limit` SCU in total.
+function pkFill(free, sizes, limit){
+  let left=limit; const parts=[];
+  free.slice().sort((a,b)=>b[1]-a[1]).forEach(([g,room])=>{
+    let r=Math.min(room,left), put=0; const boxes=[];
+    for(const sz of sizes){ const n=Math.floor(r/sz); if(n){ boxes.push([sz,n]); r-=n*sz; put+=n*sz; } }
+    if(put){ left-=put; parts.push({grid:g,scu:put,boxes}); }
+  });
+  return {scu:limit-left, parts};
+}
+// How much to trust a price: scanned recently, and plenty in stock / in demand.
+function pkTrust(buy,sell,free,now){
+  const seen=Math.min(buy.d||0,sell.d||0), ageH=seen?(now/1000-seen)/3600:Infinity;
+  const stale=ageH<=12?1:ageH<=48?.85:ageH<=168?.6:.35;
+  const thinBuy=buy.sba>0&&buy.sb<buy.sba*.25, thinSell=sell.ssa>0&&sell.ss<sell.ssa*.25;
+  return {ageH, factor:stale*((thinBuy||thinSell)?.8:1), thinBuy, thinSell,
+          limitedBy: Math.min(buy.sb,sell.ss)<free ? (buy.sb<=sell.ss?"stock":"demand") : ""};
+}
+function pkSuggestions(ctx){
+  const D=PK.data; if(!D) return {list:[],spare:0};
+  const {grids,route,stacks}=ctx, L=route.length, now=Date.now();
+  const cap={}; grids.forEach(([n,c])=>cap[n]=c);
+  const occ={}, held={};
+  grids.forEach(([n])=>{ occ[n]=new Array(L).fill(0); held[n]=Array.from({length:L},()=>[]); });
+  stacks.forEach(it=>{ for(let s=it.load_stop;s<it.pull_stop;s++){ occ[it.grid][s]+=it.scu; held[it.grid][s].push(it); } });
+  const placeAt=route.map(r=>{ const p=resolvePlace(r).place; return p&&D.byPlace.has(p.name)?p.name:null; });
+  const best=new Map(); let spare=0;
+  for(let i=0;i<L-1;i++){
+    if(!placeAt[i]) continue;
+    for(let j=i+1;j<L;j++){
+      if(!placeAt[j]||placeAt[j]===placeAt[i]) continue;
+      // a grid is usable if it has room at every stop from i up to j and holds nothing bound
+      // anywhere but j (the one-destination-per-grid rule)
+      const free=[];
+      grids.forEach(([g])=>{
+        let room=cap[g], clean=true;
+        for(let s=i;s<j;s++){
+          room=Math.min(room,cap[g]-occ[g][s]);
+          if(held[g][s].some(it=>it.dest!==route[j]||it.pull_stop!==j)) clean=false;
+        }
+        if(clean&&room>0) free.push([g,room]);
+      });
+      const freeTotal=free.reduce((a,f)=>a+f[1],0);
+      spare=Math.max(spare,freeTotal);
+      if(!freeTotal) continue;
+      const A=D.byPlace.get(placeAt[i]), B=D.byPlace.get(placeAt[j]);
+      A.buys.forEach((buy,cid)=>{
+        const sell=B.sells.get(cid), c=D.comm.get(cid);
+        if(!sell||sell.ps<=buy.pb) return;
+        if(c.il&&!PK.illegal) return;
+        const sizes=pkSizes(buy.z,sell.z); if(!sizes.length) return;
+        const fill=pkFill(free,sizes,Math.min(buy.sb,sell.ss));
+        if(!fill.scu) return;
+        const per=sell.ps-buy.pb, profit=per*fill.scu, tr=pkTrust(buy,sell,freeTotal,now);
+        const s={i,j,from:placeAt[i],to:placeAt[j],cid,name:c.n,illegal:!!c.il,hazard:!!c.hz,
+                 buy,sell,per,qty:fill.scu,parts:fill.parts,profit,adj:profit*tr.factor,trust:tr,freeTotal};
+        const o=best.get(cid); if(!o||s.adj>o.adj) best.set(cid,s);    // one card per commodity: its best pairing
+      });
+    }
+  }
+  return {list:[...best.values()].sort((a,b)=>b.adj-a.adj).slice(0,PK_TOP), spare};
+}
+function pkCard(s){
+  const t=s.trust, warn=[];
+  if(s.illegal) warn.push(["pk-bad","illegal cargo"]);
+  if(s.hazard) warn.push(["mixed","volatile / explosive"]);
+  if(t.ageH===Infinity) warn.push(["mixed","price age unknown"]);
+  else if(t.ageH>48) warn.push(["mixed",`prices ${pkAge(t.ageH*3600000)} old`]);
+  if(t.thinBuy) warn.push(["mixed","thin stock"]);
+  if(t.thinSell) warn.push(["mixed","low demand"]);
+  if(t.limitedBy==="stock") warn.push(["mixed",`only ${s.buy.sb} SCU in stock`]);
+  if(t.limitedBy==="demand") warn.push(["mixed",`only ${s.sell.ss} SCU wanted`]);
+  const pills=warn.map(([k,txt])=>`<span class="pill ${k}">${pkEsc(txt)}</span>`).join("");
+  const grids=s.parts.map(p=>`<b>${pkEsc(p.grid)}</b> ${p.scu} SCU <span>(${p.boxes.map(([z,n])=>n+"×"+z).join(" + ")})</span>`).join(" · ");
+  return `<div class="pk-card"><div><b>${pkEsc(s.name)}</b> &middot; ${s.qty} SCU `+
+    `<span class="pill clean">≈ ${aUEC(s.profit)}</span>${pills}</div>`+
+    `<div class="pk-line">Buy at <b>${pkEsc(s.from)}</b> <small>(stop ${s.i+1})</small> @ ${aUEC(s.buy.pb)}/SCU → sell at <b>${pkEsc(s.to)}</b> <small>(stop ${s.j+1})</small> @ ${aUEC(s.sell.ps)}/SCU <small>(+${aUEC(s.per)}/SCU)</small></div>`+
+    `<div class="pk-line">Load: ${grids}</div></div>`;
+}
+function pickupsHTML(ctx){
+  const head=`<div class="panel pk-panel"><div class="stop-name">Extra cargo for spare space</div>`;
+  if(!ctx.pk){
+    return head+`<div style="font-size:13px;color:var(--text-dim);margin-bottom:8px">Looks up live UEX prices for goods you could buy at one stop and sell at a later stop of this same route, in grids that are empty (and carry nothing for another destination) for the whole stretch. It never changes the plan above.</div>`+
+      `<button class="primary" onclick="pkOpen('${ctx.eid}')">Find extra cargo</button></div>`;
+  }
+  let html=head+`<div class="pk-bar"><label class="pk-chk"><input type="checkbox" ${PK.illegal?"checked":""} onchange="pkToggleIllegal(this.checked)"> Show illegal cargo</label>`+
+    `<button onclick="pkReload()" ${PK.loading?"disabled":""}>Refresh prices</button></div>`;
+  if(PK.loading) return html+`<div style="font-size:13px;color:var(--text-dim)">Fetching live prices from UEX…</div></div>`;
+  if(PK.note) html+=`<div class="pk-note">${pkEsc(PK.note)}</div>`;
+  if(!PK.data) return html+`</div>`;
+  const {list,spare}=pkSuggestions(ctx);
+  html+=`<div style="font-size:12px;color:var(--text-dim);margin-bottom:8px">UEX prices fetched ${pkAge(Date.now()-PK.data.ts)} ago. Community-reported, so check them in game before buying. Ranked by estimated profit, reduced for old scans and thin stock. These are alternatives that compete for the same spare space, not a combined load.</div>`;
+  if(!list.length){
+    html+=`<div style="font-size:13px">${spare?`No profitable trade found between this route's stops that fits the ${spare} SCU of spare space${PK.illegal?"":" (illegal cargo hidden)"}.`:"No grid stays empty (and free of other destinations) between any two stops of this route, so there's nothing to add."}</div>`;
+  } else html+=list.map(pkCard).join("");
+  return html+`</div>`;
+}
+function pkRepaint(){ Object.keys(EDIT).forEach(id=>{ if(EDIT[id].pk) refreshTrip(id); }); }
+async function pkOpen(eid){ EDIT[eid].pk=true; refreshTrip(eid); await pkEnsure(false); pkRepaint(); }
+async function pkReload(){ await pkEnsure(true); pkRepaint(); }
+function pkToggleIllegal(on){ PK.illegal=on; pkRepaint(); }
+
 // ── Interactive per-trip render + drag-to-grid load editor ──
 const EDIT={}; let EID_SEQ=0;
 
@@ -1128,6 +1336,7 @@ function tripInner(ctx){
   html+=editorHTML(ctx, sim);
   html+=`<h3 style="font-size:14px;margin:10px 0 6px">Route</h3>`+stopsHTML(sim.stops, color);
   html+=ledgerHTML(stacks, ctx.itemCount);
+  html+=pickupsHTML(ctx);
   return html;
 }
 
