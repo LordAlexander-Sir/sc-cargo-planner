@@ -123,8 +123,10 @@ textarea:focus, input:focus, select:focus { outline:none; border-color:var(--cya
 .combo { position:relative; }
 .combo input[type=text] { font-family:'Segoe UI',system-ui,sans-serif; padding-right:32px; text-overflow:ellipsis; }
 .combo::after { content:'▾'; position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--text-dim); pointer-events:none; }
-.combo-pop { position:absolute; z-index:60; top:calc(100% + 4px); left:0; right:0; background:var(--surface);
+.combo-pop { position:absolute; z-index:60; top:calc(100% + 4px); left:0; right:0; min-width:min(270px,80vw); background:var(--surface);
   border:1px solid var(--border2); border-radius:5px; box-shadow:var(--shadow-md); overflow:hidden; }
+.combo-pop.flip { left:auto; }    /* narrow box near the right edge: open leftwards */
+.brow .combo { flex:1; min-width:170px; }
 .combo-status { font-size:11px; color:var(--text-dim); padding:6px 11px; border-bottom:1px solid var(--border); }
 .combo-list { list-style:none; max-height:min(320px,45vh); overflow-y:auto; overscroll-behavior:contain; }
 .combo-list li { display:flex; justify-content:space-between; gap:12px; padding:9px 11px; font-size:13px; cursor:pointer; }
@@ -249,14 +251,7 @@ details summary:hover { color:var(--cyan); }
   <div class="row">
     <div>
       <label for="ship-search">Pick your ship (fills total SCU)</label>
-      <div class="combo">
-        <input type="text" id="ship-search" role="combobox" aria-expanded="false" aria-controls="ship-list" aria-autocomplete="list"
-               autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search ships…">
-        <div class="combo-pop" id="ship-pop" hidden>
-          <div class="combo-status" id="ship-status" aria-live="polite"></div>
-          <ul class="combo-list" id="ship-list" role="listbox" aria-label="Ships"></ul>
-        </div>
-      </div>
+      <input type="text" id="ship-search" placeholder="Search ships…">
       <!-- holds the chosen ship; the search box above is its visible control -->
       <select id="ship-select" hidden><option value="">— custom / not listed —</option></select>
       <div id="module-bar" hidden>
@@ -281,14 +276,7 @@ G3 = 128"></textarea>
     </div>
     <div>
       <label for="start">Current location (route starts here)</label>
-      <div class="combo">
-        <input type="text" id="start" role="combobox" aria-expanded="false" aria-controls="start-list" aria-autocomplete="list"
-               autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search locations…">
-        <div class="combo-pop" id="start-pop" hidden>
-          <div class="combo-status" id="start-status" aria-live="polite"></div>
-          <ul class="combo-list" id="start-list" role="listbox" aria-label="Locations"></ul>
-        </div>
-      </div>
+      <input type="text" id="start">
       <p style="font-size:12px;color:var(--text-dim);margin-top:10px;line-height:1.6">When you press <b>Build plan</b>, the best stop order is worked out for you from real station distances. No need to plan the route yourself.</p>
       <details style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:10px 14px;margin-top:10px">
         <summary>Override route order (optional)</summary>
@@ -317,10 +305,10 @@ Baijini"></textarea>
   </details>
 
   <details style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:10px 14px;margin:14px 0">
-    <summary>Add a mission by hand (pick or type stations)</summary>
+    <summary>Add a mission by hand (search or type stations)</summary>
     <div class="row" style="margin-top:8px">
       <div><label>Mission label (optional)</label><input type="text" id="b-label" placeholder="e.g. L2 medium haul"></div>
-      <div><label>Pickup station</label><input type="text" id="b-pickup" list="stations" placeholder="pick or type"></div>
+      <div><label for="b-pickup">Pickup station</label><input type="text" id="b-pickup"></div>
       <div><label>Reward aUEC (optional)</label><input type="number" id="b-reward" min="0" placeholder="e.g. 45000"></div>
     </div>
     <label style="margin-top:8px">Deliveries</label>
@@ -1208,10 +1196,19 @@ function searchNames(list,query){
 //   pick(item) a row was chosen            revert()   restore the box text (omit to keep typing)
 //   extra      optional row shown while browsing, and when nothing matches
 // Without revert() the box is free text: close matches are offered but never auto-chosen.
-function createCombo({key,items,noun,current,pick,revert,extra,emptyText}){
-  const el=part=>document.getElementById(`${key}-${part}`);
-  const input=document.getElementById(key==="start"?"start":`${key}-search`);
-  const pop=el("pop"), list=el("list"), status=el("status");
+function createCombo({input,key,items,noun,current,pick,revert,extra,emptyText}){
+  const make=(tag,cls,attrs={})=>{
+    const e=document.createElement(tag); e.className=cls;
+    Object.entries(attrs).forEach(([a,v])=>e.setAttribute(a,v));
+    return e;
+  };
+  const wrap=make("div","combo"), pop=make("div","combo-pop",{id:`${key}-pop`});
+  const status=make("div","combo-status",{id:`${key}-status`,"aria-live":"polite"});
+  const list=make("ul","combo-list",{id:`${key}-list`,role:"listbox","aria-label":`${noun}s`});
+  pop.hidden=true; pop.append(status,list);
+  input.before(wrap); wrap.append(input,pop);
+  Object.entries({role:"combobox","aria-expanded":"false","aria-controls":list.id,"aria-autocomplete":"list",
+    autocomplete:"off",autocapitalize:"off",spellcheck:"false"}).forEach(([a,v])=>input.setAttribute(a,v));
   let rows=[], active=-1;
 
   const setActive=(i,scroll)=>{
@@ -1252,7 +1249,11 @@ function createCombo({key,items,noun,current,pick,revert,extra,emptyText}){
     if(typed) setActive(close&&!revert ? -1 : 0);
     else setActive(revert ? Math.max(0,at) : at, true);
   };
-  const open=query=>{ pop.hidden=false; input.setAttribute("aria-expanded","true"); render(query); };
+  const open=query=>{
+    pop.hidden=false; input.setAttribute("aria-expanded","true"); render(query);
+    pop.classList.remove("flip");
+    if(pop.getBoundingClientRect().right>document.documentElement.clientWidth-8) pop.classList.add("flip");
+  };
   const close=()=>{ pop.hidden=true; input.setAttribute("aria-expanded","false"); input.removeAttribute("aria-activedescendant"); };
   const settle=()=>{ close(); if(revert) revert(); };
   const choose=i=>{ const {item}=rows[i]; close(); pick(item); };
@@ -1280,7 +1281,7 @@ function initShipSearch(){
   const sel=document.getElementById("ship-select"), input=document.getElementById("ship-search");
   const ships=[...sel.options].slice(1).map(o=>({id:o.index, name:o.dataset.name, tag:o.dataset.tag, fold:foldName(o.dataset.name)}));
   syncShipSearch=()=>{ input.value=sel.selectedIndex>0 ? sel.selectedOptions[0].dataset.name : ""; };
-  createCombo({key:"ship", items:ships, noun:"ship",
+  createCombo({input, key:"ship", items:ships, noun:"ship",
     extra:{id:0, name:CUSTOM_LABEL, tag:""},
     emptyText:"No ships match. You can enter your grids by hand.",
     current:()=>sel.selectedIndex,
@@ -1305,13 +1306,15 @@ const LOCATION_NAMES={
 function locationName(k){
   return LOCATION_NAMES[k] || NODE_LABEL[k] || k.replace(/^(HUR|CRU|MIC)L([1-5])$/,"$1-L$2");
 }
-function initLocationSearch(){
-  const input=document.getElementById("start");
-  const places=Object.keys(GEO).map(k=>{
+// Every station field uses this: search the known locations, or type any other place.
+let locationItems=null, pickerCount=0;
+function attachLocationPicker(input,placeholder){
+  if(!locationItems) locationItems=Object.keys(GEO).map(k=>{
     const name=locationName(k);
     return {id:k, name, tag:GEO[k].s==="Py"?"Pyro":"Stanton", fold:foldName(name)};
   }).sort((a,b)=>a.name.localeCompare(b.name));
-  createCombo({key:"start", items:places, noun:"location",
+  input.placeholder=placeholder;
+  createCombo({input, key:input.id||`loc${++pickerCount}`, items:locationItems, noun:"location",
     emptyText:"Not in the list. Your text will be used as typed.",
     current:()=>input.value.trim() ? normalizeLoc(input.value) : null,
     pick:place=>{ input.value=place.name; }});
@@ -1399,9 +1402,6 @@ function checkGridSum(){
 }
 
 // ---- Station / commodity lists for the builder dropdowns ----
-const STATIONS=["Baijini Point","ARC-L1 Wide Forest","ARC-L2 Lively Pathway","ARC-L3 Modern Express",
-  "ARC-L4 Faint Glen","ARC-L5 Yellow Core","Everus Harbor","Seraphim Station","CRU-L1 Ambitious Dream",
-  "Port Tressler","MIC-L1 Shallow Frontier","MIC-L2 Long Forest","Area 18","Lorville","New Babbage","Orison"];
 const COMMODITIES=["Aluminum","Tungsten","Titanium","Corundum","Quartz","Iron","Gold","Copper",
   "Processed Food","Pressurized Ice","Stims","Waste","Scrap","Medical Supplies","Agricultural Supplies",
   "Hydrogen","Chlorine","Quantanium","Laranite","Beryl","Diamond","Steel"];
@@ -1437,10 +1437,12 @@ function addDeliveryRow(scu,commodity,dest){
     `<input type="number" min="1" placeholder="SCU" value="${scu||''}" style="width:70px" class="b-scu">`+
     `<input type="text" list="commodities" placeholder="commodity" value="${commodity||''}" style="flex:1;min-width:120px" class="b-comm">`+
     `<span style="color:var(--muted);font-size:13px">to</span>`+
-    `<input type="text" list="stations" placeholder="destination" value="${dest||''}" style="flex:1;min-width:120px" class="b-dest">`+
-    `<input type="text" list="stations" placeholder="from (optional)" style="flex:1;min-width:120px" class="b-from">`+
+    `<input type="text" value="${dest||''}" class="b-dest" aria-label="Destination">`+
+    `<input type="text" class="b-from" aria-label="From station (optional)">`+
     `<button onclick="this.parentNode.remove()" title="remove">✕</button>`;
   wrap.appendChild(row);
+  attachLocationPicker(row.querySelector(".b-dest"),"destination");
+  attachLocationPicker(row.querySelector(".b-from"),"from (optional)");
 }
 function addMissionFromBuilder(){
   const label=document.getElementById("b-label").value.trim()||"Mission";
@@ -1473,8 +1475,9 @@ function addMissionFromBuilder(){
 function initBuilder(){
   // datalists
   const mk=(id,arr)=>{ let dl=document.getElementById(id); if(!dl){dl=document.createElement("datalist");dl.id=id;document.body.appendChild(dl);} dl.innerHTML=arr.map(v=>`<option value="${v}">`).join(""); };
-  mk("stations",STATIONS); mk("commodities",COMMODITIES);
+  mk("commodities",COMMODITIES);
   document.getElementById("aiprompt").value=AI_PROMPT;
+  attachLocationPicker(document.getElementById("b-pickup"),"search or type");
   addDeliveryRow();
 }
 
@@ -1485,7 +1488,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   initBuilder();
   initShipPicker();
   initShipSearch();
-  initLocationSearch();
+  attachLocationPicker(document.getElementById("start"),"Search locations…");
   renderEarnings();
   if(document.getElementById("grids").value.trim()) textToRows(); // restore rows from any saved text
   syncModuleBar();
