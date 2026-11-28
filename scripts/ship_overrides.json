@@ -4,10 +4,10 @@
   "set": {},
   "modular": {
     "RSI Galaxy": {
-      "_source": "Grid sizes match sc-cargo.space (galaxy_base / galaxy_cargo / galaxy_medical).",
+      "_source": "Grid sizes match the Star Citizen Wiki (game files).",
       "base": [["Hangar 1", 32], ["Hangar 2", 32]],
       "modules": {
-        "Cargo": [["Module 1", 256], ["Module 2", 216], ["Module 3", 256]],
+        "Cargo": [["Module 1", 144], ["Module 2", 256], ["Module 3", 256]],
         "Medical": [["Medical", 4]]
       }
     }
