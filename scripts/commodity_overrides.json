@@ -1,0 +1,28 @@
+{
+  "_comment": "add: names to list even if UEX doesn't have them. remove: names to hide. rename: {UEX name: your name}.",
+  "add": [
+    "Agricultural Supplies",
+    "Aluminum",
+    "Audio-Visual Equipment",
+    "Beryl",
+    "Construction Pieces",
+    "Construction Salvage",
+    "Corundum",
+    "Distilled Spirits",
+    "Medical Supplies",
+    "Party Favors",
+    "Processed Food",
+    "Quartz",
+    "Recycled Material Composite",
+    "Scrap",
+    "Ship Ammunition - Size 4",
+    "Ship Decoy Countermeasures",
+    "Silicon",
+    "Souvenirs",
+    "Stims",
+    "Tungsten",
+    "Waste"
+  ],
+  "remove": [],
+  "rename": {}
+}
