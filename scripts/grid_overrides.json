@@ -11,8 +11,16 @@
     "shiv": "Grey's Market Shiv"
   },
   "skip": [],
-  "_modular_comment": "Modular ships whose grid sizes refresh_grids.py takes from the wiki. 'base' and each module are regexes matched against the wiki class_name; a module's own grids are its wiki entry minus the base entry's grids. Sizes are written into ship_overrides.json 'modular' (grid names there are kept).",
+  "_modular_comment": "Modular ships whose grid sizes refresh_grids.py takes from the wiki. 'base' is a regex for the hull's wiki vehicle class_name. Each module is either a regex for a wiki vehicle that includes the hull's grids (its own grids = that entry minus the hull's), or {\"items\": {label: wiki item class_name}} for module items whose grids are added on top of the hull. Sizes are written into ship_overrides.json 'modular' (grid names there are kept).",
   "modular": {
+    "Aegis Retaliator": {
+      "base": "AEGS_Retaliator",
+      "modules": {
+        "Front + Rear cargo": {"items": {"Front": "AEGS_Retaliator_Module_Front_Cargo", "Rear": "AEGS_Retaliator_Module_Rear_Cargo"}},
+        "Front cargo only": {"items": {"Front": "AEGS_Retaliator_Module_Front_Cargo"}},
+        "Rear cargo only": {"items": {"Rear": "AEGS_Retaliator_Module_Rear_Cargo"}}
+      }
+    },
     "RSI Galaxy": {
       "base": "RSI_Galaxy",
       "modules": {"Cargo": "RSI_Galaxy_.*Cargo", "Medical": "RSI_Galaxy_.*Medical"}

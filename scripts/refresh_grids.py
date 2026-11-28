@@ -28,11 +28,12 @@ totals agree. Modular ships (MODULAR) aren't in SHIPS, so they keep their own gr
 If a source fails the other is still used, but if far fewer ships match than before (or a
 bad response), nothing is written.
 """
-import argparse, io, json, os, re, sys, tarfile, unicodedata, urllib.request
+import argparse, io, json, os, re, sys, tarfile, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
 from refresh_ships import MOD_START, MOD_END, OVERRIDES as SHIP_OVERRIDES, check_modular, render_modular
 
 WIKI = "https://api.star-citizen.wiki/api/v2/vehicles?page%5Bsize%5D=50&page%5Bnumber%5D={page}"
+WIKI_ITEM = "https://api.star-citizen.wiki/api/v2/items/{name}"
 SCC = "https://codeload.github.com/sccargospace/sc-cargo.space/tar.gz/refs/heads/main"
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
@@ -181,10 +182,35 @@ def build(wiki_rows, scc_files, ships, overrides):
     return dict(sorted(layouts.items())), sorted(s for s in from_scc if s in layouts), notes
 
 
-def wiki_modular(wiki_rows, ship_ov, rules, notes):
-    """ship_overrides 'modular' with grid sizes refreshed from the wiki (names kept)."""
-    current = ship_ov.get("modular", {})
-    out = json.loads(json.dumps(current))
+def item_grids(item):
+    """Every cargo grid SCU inside a wiki item (module items nest them in their ports)."""
+    out = []
+    def walk(o):
+        if isinstance(o, dict):
+            cg = o.get("cargo_grid")
+            if isinstance(cg, dict) and (cg.get("scu") or 0) >= 1:
+                out.append(int(cg["scu"]))
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(item)
+    return out
+
+
+def fetch_item(class_name):
+    d = json.loads(get(WIKI_ITEM.format(name=urllib.parse.quote(class_name))))
+    return item_grids(d.get("data", d))
+
+
+def wiki_modular(wiki_rows, ship_ov, rules, notes, fetch_item=fetch_item):
+    """ship_overrides 'modular' with grid sizes refreshed from the wiki (names kept).
+
+    A module rule is either a regex for a wiki vehicle class that includes the hull's grids
+    (Galaxy: the Cargo version minus the base hull), or {"items": {label: item class}} for
+    module items whose grids are added on top of the hull (Retaliator front/rear modules)."""
+    out = json.loads(json.dumps(ship_ov.get("modular", {})))
     def grids(pattern):
         hits = [r for r in wiki_rows if re.fullmatch(pattern, r.get("class_name") or "")]
         if len(hits) != 1:
@@ -194,27 +220,51 @@ def wiki_modular(wiki_rows, ship_ov, rules, notes):
         if len(old) == len(sizes):
             return [[n, s] for (n, _), s in zip(old, sizes)]
         return [[f"{prefix} {i + 1}" if len(sizes) > 1 else prefix, s] for i, s in enumerate(sizes)]
+    item_cache = {}
+    def items(spec):
+        """[[name, scu]] for {label: item class}, or None if any item is unreadable/empty."""
+        rows = []
+        for label, cls in spec.items():
+            if cls not in item_cache:
+                try:
+                    item_cache[cls] = fetch_item(cls)
+                except (OSError, ValueError) as e:
+                    item_cache[cls] = None
+                    notes.append(f"wiki item {cls}: {e}")
+            g = item_cache[cls]
+            if not g:
+                return None
+            rows += [[label if len(g) == 1 else f"{label} {i + 1}", s] for i, s in enumerate(g)]
+        return rows
     for ship, rule in rules.items():
         if ship not in out:
             notes.append(f"modular {ship}: not in ship_overrides.json")
             continue
         base = grids(rule["base"])
-        if not base:
+        if base is None:
             notes.append(f"modular {ship}: wiki base {rule['base']!r} not found (kept as is)")
             continue
         new_mods = {}
-        for mod, pattern in rule["modules"].items():
-            full = grids(pattern)
-            rest = list(full or [])
-            for s in base:                         # module entry includes the hull's grids
-                if s in rest:
-                    rest.remove(s)
-                else:
-                    full = None
-            if not full:
-                notes.append(f"modular {ship} / {mod}: wiki entry {pattern!r} not usable (kept as is)")
-                break
-            new_mods[mod] = named(out[ship]["modules"].get(mod, []), rest, mod if mod != "Cargo" else "Module")
+        for mod, spec in rule["modules"].items():
+            old = out[ship]["modules"].get(mod, [])
+            if isinstance(spec, dict):
+                got = items(spec["items"])
+                if got:
+                    new_mods[mod] = named(old, [s for _, s in got], "") if len(old) == len(got) else got
+                    continue
+            else:
+                full = grids(spec)
+                rest = list(full or [])
+                for s in base:                         # the vehicle entry includes the hull's grids
+                    if s in rest:
+                        rest.remove(s)
+                    else:
+                        full = None
+                if full:
+                    new_mods[mod] = named(old, rest, mod if mod != "Cargo" else "Module")
+                    continue
+            notes.append(f"modular {ship} / {mod}: wiki data {spec!r} not usable (kept as is)")
+            break
         else:
             out[ship]["base"] = named(out[ship].get("base", []), base, "Hangar")
             out[ship]["modules"].update(new_mods)

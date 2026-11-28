@@ -69,11 +69,12 @@ on its own can be tied to its grid file in `scripts/grid_overrides.json`.
 
 ### Modular ships
 
-Ships such as the RSI Galaxy are listed once. Pick the ship, then tap the installed module;
+Ships such as the RSI Galaxy and Aegis Retaliator are listed once. Pick the ship, then tap the installed module;
 the grids fill in with that layout, and the last module you used is remembered in your
 browser. Changing module replaces any grid edits.
 
-The Galaxy's grid sizes are refreshed weekly from the Star Citizen Wiki by
+The Retaliator's buttons are which bays hold a cargo module (front, rear or both).
+Their grid sizes are refreshed weekly from the Star Citizen Wiki by
 `scripts/refresh_grids.py` (rules in `modular` of `scripts/grid_overrides.json`). To add
 another modular ship, describe it in `modular` of `scripts/ship_overrides.json`, then run
 `python scripts/refresh_ships.py` (or the **Update ship, location and commodity data** action).
