@@ -30,6 +30,7 @@ bad response), nothing is written.
 """
 import argparse, io, json, os, re, sys, tarfile, unicodedata, urllib.request
 from pathlib import Path
+from refresh_ships import MOD_START, MOD_END, OVERRIDES as SHIP_OVERRIDES, check_modular, render_modular
 
 WIKI = "https://api.star-citizen.wiki/api/v2/vehicles?page%5Bsize%5D=50&page%5Bnumber%5D={page}"
 SCC = "https://codeload.github.com/sccargospace/sc-cargo.space/tar.gz/refs/heads/main"
@@ -180,6 +181,46 @@ def build(wiki_rows, scc_files, ships, overrides):
     return dict(sorted(layouts.items())), sorted(s for s in from_scc if s in layouts), notes
 
 
+def wiki_modular(wiki_rows, ship_ov, rules, notes):
+    """ship_overrides 'modular' with grid sizes refreshed from the wiki (names kept)."""
+    current = ship_ov.get("modular", {})
+    out = json.loads(json.dumps(current))
+    def grids(pattern):
+        hits = [r for r in wiki_rows if re.fullmatch(pattern, r.get("class_name") or "")]
+        if len(hits) != 1:
+            return None
+        return [int(g["scu"]) for g in hits[0].get("cargo_grids") or [] if (g.get("scu") or 0) >= 1]
+    def named(old, sizes, prefix):
+        if len(old) == len(sizes):
+            return [[n, s] for (n, _), s in zip(old, sizes)]
+        return [[f"{prefix} {i + 1}" if len(sizes) > 1 else prefix, s] for i, s in enumerate(sizes)]
+    for ship, rule in rules.items():
+        if ship not in out:
+            notes.append(f"modular {ship}: not in ship_overrides.json")
+            continue
+        base = grids(rule["base"])
+        if not base:
+            notes.append(f"modular {ship}: wiki base {rule['base']!r} not found (kept as is)")
+            continue
+        new_mods = {}
+        for mod, pattern in rule["modules"].items():
+            full = grids(pattern)
+            rest = list(full or [])
+            for s in base:                         # module entry includes the hull's grids
+                if s in rest:
+                    rest.remove(s)
+                else:
+                    full = None
+            if not full:
+                notes.append(f"modular {ship} / {mod}: wiki entry {pattern!r} not usable (kept as is)")
+                break
+            new_mods[mod] = named(out[ship]["modules"].get(mod, []), rest, mod if mod != "Cargo" else "Module")
+        else:
+            out[ship]["base"] = named(out[ship].get("base", []), base, "Hangar")
+            out[ship]["modules"].update(new_mods)
+    return out
+
+
 def render(layouts, from_scc):
     body = ",\n".join(f"{json.dumps(n, ensure_ascii=False)}:{json.dumps(c)}" for n, c in layouts.items())
     return ("const LAYOUTS={\n" + body + "\n};\n"
@@ -217,6 +258,11 @@ def main():
         except (OSError, ValueError, tarfile.TarError) as e:
             print(f"warning: sc-cargo.space not read ({e}); using the wiki only", file=sys.stderr)
         layouts, from_scc, notes = build(wiki_rows, scc_files, ships, overrides)
+        ship_ov_text = SHIP_OVERRIDES.read_text(encoding="utf-8")
+        ship_ov = json.loads(ship_ov_text)
+        if wiki_rows:
+            ship_ov["modular"] = wiki_modular(wiki_rows, ship_ov, overrides.get("modular", {}), notes)
+        check_modular(ship_ov.get("modular", {}))     # refuse a layout the page would misread
         if len(layouts) < MIN_MATCHED:
             raise RefreshError(f"only {len(layouts)} ships matched a grid layout")
         if len(layouts) < len(old) * MIN_KEPT and not args.allow_shrink:
@@ -227,6 +273,18 @@ def main():
         return 2
 
     new = text[:found.start()] + f"{START}\n{render(layouts, from_scc)}\n{END}" + text[found.end():]
+    mod_re = re.escape(MOD_START) + r".*?" + re.escape(MOD_END)
+    if re.search(mod_re, new, re.S):
+        mod_block = f"{MOD_START}\n{render_modular(ship_ov.get('modular', {}))}\n{MOD_END}"
+        new = re.sub(mod_re, lambda _: mod_block, new, count=1, flags=re.S)
+    new_ov_text = json.dumps(ship_ov, indent=2, ensure_ascii=False) + "\n"
+    # keep each [name, SCU] pair, and each list of them, on one line like the hand-written file
+    new_ov_text = re.sub(r'\[\s*("(?:[^"\\]|\\.)*"),\s*(\d+)\s*\]', r"[\1, \2]", new_ov_text)
+    new_ov_text = re.sub(r'\[\s*((?:\["[^\n]*?\],?\s*)+)\]',
+                         lambda m: "[" + re.sub(r",\s*", ", ", m[1].strip()) + "]", new_ov_text)
+    ov_changed = json.loads(ship_ov_text) != ship_ov
+    if ov_changed:
+        print("modular grids changed: " + json.dumps(ship_ov.get("modular", {}), ensure_ascii=False))
     for n in notes:
         print("note:", n)
     for label, changed in (("added", set(layouts) - set(old)), ("removed", set(old) - set(layouts)),
@@ -236,8 +294,11 @@ def main():
     print(f"{len(layouts)} of {len(ships)} ships have a grid layout "
           f"({len(layouts) - len(from_scc)} wiki, {len(from_scc)} sc-cargo.space).", end=" ")
     if args.check:
-        print("CHANGED" if new != text else "up to date")
-        return 1 if new != text else 0
+        print("CHANGED" if new != text or ov_changed else "up to date")
+        return 1 if new != text or ov_changed else 0
+    if ov_changed:
+        SHIP_OVERRIDES.write_text(new_ov_text, encoding="utf-8")
+        print("ship_overrides.json updated.", end=" ")
     if new == text:
         print("index.html already up to date.")
         return 0

@@ -30,7 +30,9 @@ jobs:
       - name: Refresh locations from UEX
         if: success() || failure()
         run: python scripts/refresh_locations.py
-      - name: Refresh cargo grid layouts from sc-cargo.space
+      # Wiki first (game files), sc-cargo.space for ships the wiki lacks. Also refreshes the
+      # modular ships' grids (RSI Galaxy) in scripts/ship_overrides.json.
+      - name: Refresh cargo grid layouts from the Star Citizen Wiki
         if: success() || failure()
         run: python scripts/refresh_grids.py
       - name: Refresh commodities from UEX
@@ -39,10 +41,10 @@ jobs:
       - name: Commit if changed
         if: success() || failure()
         run: |
-          if [ -n "$(git status --porcelain index.html)" ]; then
+          if [ -n "$(git status --porcelain index.html scripts/ship_overrides.json)" ]; then
             git config user.name "ship-updater[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add index.html
+            git add index.html scripts/ship_overrides.json
             git commit -m "chore: refresh ship, location and commodity data from UEX ($(date -u +%Y-%m-%d))"
             git push
             echo "Data updated."

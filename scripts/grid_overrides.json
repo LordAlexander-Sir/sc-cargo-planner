@@ -10,5 +10,12 @@
     "mpuv_t": "Argo MPUV Tractor",
     "shiv": "Grey's Market Shiv"
   },
-  "skip": []
+  "skip": [],
+  "_modular_comment": "Modular ships whose grid sizes refresh_grids.py takes from the wiki. 'base' and each module are regexes matched against the wiki class_name; a module's own grids are its wiki entry minus the base entry's grids. Sizes are written into ship_overrides.json 'modular' (grid names there are kept).",
+  "modular": {
+    "RSI Galaxy": {
+      "base": "RSI_Galaxy",
+      "modules": {"Cargo": "RSI_Galaxy_.*Cargo", "Medical": "RSI_Galaxy_.*Medical"}
+    }
+  }
 }

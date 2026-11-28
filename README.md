@@ -73,7 +73,9 @@ Ships such as the RSI Galaxy are listed once. Pick the ship, then tap the instal
 the grids fill in with that layout, and the last module you used is remembered in your
 browser. Changing module replaces any grid edits.
 
-To add or correct a layout, edit `modular` in `scripts/ship_overrides.json`, then run
+The Galaxy's grid sizes are refreshed weekly from the Star Citizen Wiki by
+`scripts/refresh_grids.py` (rules in `modular` of `scripts/grid_overrides.json`). To add
+another modular ship, describe it in `modular` of `scripts/ship_overrides.json`, then run
 `python scripts/refresh_ships.py` (or the **Update ship, location and commodity data** action).
 
 ### Locations and routes
