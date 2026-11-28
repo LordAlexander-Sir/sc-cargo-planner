@@ -16,6 +16,7 @@ from pathlib import Path
 API = "https://api.uexcorp.space/2.0/vehicles"
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
+OVERRIDES = Path(__file__).resolve().parent / "ship_overrides.json"
 START, END = "// SHIPS:START", "// SHIPS:END"
 
 
@@ -32,7 +33,19 @@ def fetch_ships(url=API):
         if not name or scu < 1 or v.get("is_ground_vehicle"):
             continue
         ships[name] = max(ships.get(name, 0), int(scu))  # dedup, keep largest SCU
-    return sorted(ships.items())
+    return ships
+
+
+def apply_overrides(ships):
+    # Manual corrections that must survive the API refresh (modular ships, stale UEX numbers).
+    if not OVERRIDES.exists():
+        return ships
+    ov = json.loads(OVERRIDES.read_text(encoding="utf-8"))
+    for name in ov.get("remove", []):
+        ships.pop(name, None)
+    for name, scu in ov.get("set", {}).items():
+        ships[name] = int(scu)
+    return ships
 
 
 def render(ships):
@@ -56,10 +69,11 @@ def main():
     ap.add_argument("--url", default=API)
     args = ap.parse_args()
 
-    ships = fetch_ships(args.url)
-    if not ships:
+    raw = fetch_ships(args.url)
+    if not raw:
         print("No ships returned from API — aborting.", file=sys.stderr)
         return 2
+    ships = sorted(apply_overrides(raw).items())
     old, new = rewrite(ships)
     changed = old != new
     scus = [s for _, s in ships]
