@@ -1,0 +1,39 @@
+{
+  "_comment": "Manual corrections applied on top of the UEX location data by refresh_locations.py, so they survive the weekly auto-refresh. Places are referred to by their exact UEX name. 'rename' changes the name shown. 'aliases' adds other ways to type a place (and wins over any other place claiming the same text). 'hide' drops a place. 'orbit' gives a place a UEX orbit id when UEX has none. 'body_aliases' are other names for planets. 'jump_cost' is how many extra Gm the router charges for each jump, so it doesn't hop between systems for trivial gains; it is not added to the distance shown.",
+  "jump_cost": 150,
+  "rename": {
+    "Green Imperial Housing Exchange": "Grim HEX",
+    "Checkmate Station": "Checkmate"
+  },
+  "aliases": {
+    "Area 18": ["Riker Memorial Spaceport", "Riker Memorial"],
+    "Lorville": ["Teasa Spaceport", "Teasa"],
+    "Orison": ["August Dunlow Spaceport", "August Dunlow", "Dunlow"],
+    "Everus Harbor": ["Everus"],
+    "MIC-L1 Shallow Frontier Station": ["microTech L1", "microTech Lagrange Point 1"],
+    "Dudley & Daughters": ["Dudley"],
+    "Rod's Fuel 'N Supplies": ["Rod's Fuel", "Rods Fuel"],
+    "Ruin Station": ["Ruin"],
+    "Rat's Nest": ["Ratsnest"],
+    "Megumi Refueling": ["Megumi"],
+    "Samson & Son's Salvage Center": ["Samson"],
+    "Chawla's Beach": ["Chawla"],
+    "Sacren's Plot": ["Sacren"],
+    "Gray Gardens Depot": ["Gray Gardens"],
+    "Slowburn Depot": ["Slowburn"],
+    "Prophet's Peak": ["Prophets Peak"]
+  },
+  "hide": [],
+  "orbit": {},
+  "body_aliases": {
+    "Pyro II": "Monox",
+    "Pyro III": "Bloom",
+    "Pyro VI": "Terminus",
+    "Pyro 1": "Pyro I",
+    "Pyro 2": "Monox",
+    "Pyro 3": "Bloom",
+    "Pyro 4": "Pyro IV",
+    "Pyro 5": "Pyro V",
+    "Pyro 6": "Terminus"
+  }
+}

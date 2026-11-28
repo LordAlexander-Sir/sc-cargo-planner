@@ -1,8 +1,8 @@
-name: Update ship list
+name: Update ship and location data
 
-# Refreshes the embedded ship list in index.html from the UEX vehicles API and commits any
-# change, so the planner stays current as CIG adds/retunes ships. GitHub Pages redeploys on
-# the push. Runs weekly, and on demand from the Actions tab.
+# Refreshes the ship list and the location/distance data embedded in index.html from the UEX
+# API and commits any change, so the planner stays current as CIG adds ships and places.
+# GitHub Pages redeploys on the push. Runs weekly, and on demand from the Actions tab.
 on:
   schedule:
     - cron: "17 6 * * 1"   # Mondays 06:17 UTC
@@ -25,15 +25,21 @@ jobs:
           python-version: "3.12"
       - name: Refresh ships from UEX
         run: python scripts/refresh_ships.py
+      # Each refresh writes only when it succeeds, so one failing doesn't hold back the other.
+      # The run still shows as failed.
+      - name: Refresh locations from UEX
+        if: success() || failure()
+        run: python scripts/refresh_locations.py
       - name: Commit if changed
+        if: success() || failure()
         run: |
           if [ -n "$(git status --porcelain index.html)" ]; then
             git config user.name "ship-updater[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add index.html
-            git commit -m "chore: refresh ship list from UEX ($(date -u +%Y-%m-%d))"
+            git commit -m "chore: refresh ship and location data from UEX ($(date -u +%Y-%m-%d))"
             git push
-            echo "Ship list updated."
+            echo "Data updated."
           else
-            echo "No changes — ship list already current."
+            echo "No changes — data already current."
           fi

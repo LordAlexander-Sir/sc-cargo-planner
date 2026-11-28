@@ -59,7 +59,25 @@ the grids fill in with that layout, and the last module you used is remembered i
 browser. Changing module replaces any grid edits.
 
 To add or correct a layout, edit `modular` in `scripts/ship_overrides.json`, then run
-`python scripts/refresh_ships.py` (or the **Update ship list** action).
+`python scripts/refresh_ships.py` (or the **Update ship and location data** action).
+
+### Locations and routes
+
+Station fields search every live station, city and outpost that UEX lists in each star
+system, and you can still type any other place. Shorthand such as `L1`, `HURL2`, `Baijini`
+or `Checkmate` works. A name shared by several places (`Jumptown`, `Pyro Gateway`) needs the
+moon or system added; the plan warns you if it can't tell.
+
+Plans can span systems. Routes cross between them through the jump gateways, and the summary
+shows the distance and the number of jumps.
+
+- Distances are UEX's figures between orbits, so places at the same planet (surface, moons
+  and orbital station) count as 0 Gm apart.
+- An unlisted place that names a planet or moon is estimated from that body.
+
+To add another spelling, rename or hide a place, or change how strongly the router avoids
+jumps (`jump_cost`), edit `scripts/location_overrides.json`, then run
+`python scripts/refresh_locations.py` (or the **Update ship and location data** action).
 
 ## What it checks
 
@@ -79,7 +97,6 @@ grids to go around.
 
 - Screenshots of contract screens can't be read here (no OCR). Type the missions, or
   have any AI transcribe screenshots into the format above and paste that in.
-- Press **Suggest best route** to have it compute an efficient visit order from the
-  real in-game distances between stations (Stanton and Pyro, including cross-system
-  jumps). You can still edit the route by hand; the planner guarantees the cargo is
-  correct for whatever order you use.
+- Press **Preview auto route** to see the visit order worked out from UEX's in-game
+  distances, including jumps between systems. You can still edit the route by hand; the
+  planner guarantees the cargo is correct for whatever order you use.
