@@ -119,6 +119,20 @@ select { font-family:'Segoe UI',system-ui,sans-serif; cursor:pointer; }
 textarea { resize:vertical; line-height:1.55; }
 textarea:focus, input:focus, select:focus { outline:none; border-color:var(--cyan); box-shadow:var(--cyan-glow); }
 
+/* ── SHIP SEARCH ── */
+.combo { position:relative; }
+.combo input[type=text] { font-family:'Segoe UI',system-ui,sans-serif; padding-right:32px; text-overflow:ellipsis; }
+.combo::after { content:'▾'; position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--text-dim); pointer-events:none; }
+.combo-pop { position:absolute; z-index:60; top:calc(100% + 4px); left:0; right:0; background:var(--surface);
+  border:1px solid var(--border2); border-radius:5px; box-shadow:var(--shadow-md); overflow:hidden; }
+.combo-status { font-size:11px; color:var(--text-dim); padding:6px 11px; border-bottom:1px solid var(--border); }
+.combo-list { list-style:none; max-height:min(320px,45vh); overflow-y:auto; overscroll-behavior:contain; }
+.combo-list li { display:flex; justify-content:space-between; gap:12px; padding:9px 11px; font-size:13px; cursor:pointer; }
+.combo-list li small { color:var(--text-dim); font-size:12px; white-space:nowrap; }
+.combo-list li.active { background:var(--cyan-dim); box-shadow:inset 3px 0 0 var(--cyan); }
+.combo-list li[aria-selected="true"] { font-weight:700; }
+.combo-list mark { background:none; color:var(--cyan); font-weight:700; }
+
 /* ── MODULE PICKER (modular ships) ── */
 .seg { display:flex; flex-wrap:wrap; gap:6px; }
 .seg button { flex:1; min-width:110px; margin:0; padding:9px 10px; background:var(--surface2); }
@@ -234,8 +248,17 @@ details summary:hover { color:var(--cyan); }
 <div class="panel noprint">
   <div class="row">
     <div>
-      <label>Pick your ship (fills total SCU)</label>
-      <select id="ship-select" onchange="onShipPick()"><option value="">— custom / not listed —</option></select>
+      <label for="ship-search">Pick your ship (fills total SCU)</label>
+      <div class="combo">
+        <input type="text" id="ship-search" role="combobox" aria-expanded="false" aria-controls="ship-list" aria-autocomplete="list"
+               autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search ships…">
+        <div class="combo-pop" id="ship-pop" hidden>
+          <div class="combo-status" id="ship-status" aria-live="polite"></div>
+          <ul class="combo-list" id="ship-list" role="listbox" aria-label="Ships"></ul>
+        </div>
+      </div>
+      <!-- holds the chosen ship; the search box above is its visible control -->
+      <select id="ship-select" hidden><option value="">— custom / not listed —</option></select>
       <div id="module-bar" hidden>
         <label id="module-label" style="margin-top:10px">Installed module</label>
         <div id="module-options" class="seg" role="group" aria-labelledby="module-label"></div>
@@ -1031,6 +1054,7 @@ function initShipPicker(){
     .sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
   list.forEach(({name,scu,modular})=>{
     const o=document.createElement("option");
+    o.dataset.name=name; o.dataset.tag=modular?"modular":`${scu} SCU`;
     if(modular){
       o.dataset.modular=name; o.value=moduleTotal(name,savedModule(name));
       o.textContent=`${name} — modular`;
@@ -1096,6 +1120,152 @@ function applyModule(ship){
   grids.forEach(([n,c])=>addGridRow(n,c,true));
   document.getElementById("grid-count").value=grids.length;
   syncRowsToText();
+}
+
+// ---- Ship search ----
+// Typing filters to names containing every word typed. Only when nothing contains them
+// do we fall back to typo-tolerant "close matches", so normal results stay predictable.
+const CUSTOM_LABEL="— custom / not listed —";
+// Lowercase, accents dropped, punctuation -> space. map[i] = position in the original name.
+function foldName(name){
+  let text="", map=[];
+  [...name].forEach((ch,i)=>{
+    for(const c of ch.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()){
+      const out=/[a-z0-9]/.test(c)?c:" ";
+      if(out===" " && (!text || text.endsWith(" "))) continue;
+      text+=out; map.push(i);
+    }
+  });
+  const compact=text.replace(/ /g,""), cmap=map.filter((_,i)=>text[i]!==" ");
+  return {text:text.trim(), map, compact, cmap};
+}
+// Where a word appears in a name. Lower rank is better; null if it isn't there.
+function directHit(f,q){
+  if(f.text.startsWith(q)) return {rank:0, at:f.map.slice(0,q.length)};
+  let i=(" "+f.text).indexOf(" "+q);
+  if(i>=0) return {rank:1, at:f.map.slice(i,i+q.length)};
+  i=f.text.indexOf(q);
+  if(i>=0) return {rank:2, at:f.map.slice(i,i+q.length)};
+  // Run-together typing ("idrism" finds "Idris-M"), only from the start of a word so
+  // that "gal" doesn't match across "Mustang Alpha".
+  let start=0;
+  for(const w of f.text.split(" ")){
+    if(f.compact.startsWith(q,start)) return {rank:3, at:f.cmap.slice(start,start+q.length)};
+    start+=w.length;
+  }
+  return null;
+}
+// Edits (insert, delete, replace, swap) to turn q into the start of word.
+function prefixDistance(q,word){
+  const d=[...Array(q.length+1)].map((_,i)=>[i]);
+  for(let j=1;j<=word.length;j++) d[0][j]=j;
+  for(let i=1;i<=q.length;i++) for(let j=1;j<=word.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(q[i-1]===word[j-1]?0:1));
+    if(i>1&&j>1&&q[i-1]===word[j-2]&&q[i-2]===word[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return Math.min(...d[q.length]);
+}
+function fuzzyHit(f,q){
+  if(q.length<3) return null;
+  const allowed=q.length<6?1:2;
+  let best=null;
+  f.text.split(" ").forEach(w=>{
+    let cost=prefixDistance(q,w);
+    if(cost>allowed){                                // skipped letters: "ctrplr"
+      let k=0; for(const c of w) if(c===q[k]) k++;
+      if(w[0]!==q[0] || k<q.length) return;
+      cost=allowed+1;
+    }
+    if(best===null||cost<best) best=cost;
+  });
+  return best===null?null:{rank:4+best, at:[]};
+}
+function searchShips(list,query){
+  const words=foldName(query).text.split(" ").filter(Boolean);
+  const run=match=>list.map(ship=>{
+    let rank=0; const at=new Set();
+    for(const w of words){
+      const hit=match(ship.fold,w);
+      if(!hit) return null;
+      rank+=hit.rank; hit.at.forEach(i=>at.add(i));
+    }
+    return {ship,rank,at};
+  }).filter(Boolean).sort((a,b)=>a.rank-b.rank);     // stable: ties stay alphabetical
+  const direct=run(directHit);
+  if(direct.length) return {results:direct, close:false};
+  return {results:run((f,w)=>directHit(f,w)||fuzzyHit(f,w)), close:true};
+}
+
+let syncShipSearch=()=>{};
+function initShipSearch(){
+  const sel=document.getElementById("ship-select"), input=document.getElementById("ship-search");
+  const pop=document.getElementById("ship-pop"), list=document.getElementById("ship-list");
+  const status=document.getElementById("ship-status");
+  const ships=[...sel.options].slice(1).map(o=>({index:o.index, name:o.dataset.name, tag:o.dataset.tag, fold:foldName(o.dataset.name)}));
+  let rows=[], active=-1;
+
+  const setActive=(i,scroll)=>{
+    if(list.children[active]) list.children[active].classList.remove("active");
+    active=i;
+    const li=list.children[i];
+    if(!li){ input.removeAttribute("aria-activedescendant"); return; }
+    li.classList.add("active"); input.setAttribute("aria-activedescendant",li.id);
+    if(scroll) li.scrollIntoView({block:"nearest"});
+  };
+  const render=query=>{
+    const typed=!!foldName(query).text;
+    const {results,close}=typed ? searchShips(ships,query) : {results:ships.map(ship=>({ship,at:new Set()})),close:false};
+    const n=results.length, noun=n===1?"ship":"ships";
+    status.textContent=!n ? "No ships match. You can enter your grids by hand."
+      : close ? `No exact match. ${n} close ${noun}` : `${n} ${noun}`;
+    const custom={ship:{index:0,name:CUSTOM_LABEL,tag:""},at:new Set()};
+    rows=!typed ? [custom,...results] : n ? results : [custom];
+    list.innerHTML="";
+    rows.forEach(({ship,at},i)=>{
+      const li=document.createElement("li");
+      li.id=`ship-opt-${i}`; li.setAttribute("role","option");
+      li.setAttribute("aria-selected",ship.index===sel.selectedIndex);
+      const label=document.createElement("span");
+      [...ship.name].forEach((ch,j)=>{
+        if(!at.has(j)){ label.append(ch); return; }
+        const m=document.createElement("mark"); m.textContent=ch; label.append(m);
+      });
+      const tag=document.createElement("small"); tag.textContent=ship.tag;
+      li.append(label,tag);
+      li.onclick=()=>choose(i);
+      li.onmousemove=()=>{ if(active!==i) setActive(i); };
+      list.appendChild(li);
+    });
+    list.scrollTop=0;
+    // while browsing, start on the current ship; while typing, on the best match
+    const current=rows.findIndex(r=>r.ship.index===sel.selectedIndex);
+    setActive(typed?0:Math.max(0,current), !typed);
+  };
+  const open=query=>{ pop.hidden=false; input.setAttribute("aria-expanded","true"); render(query); };
+  const close=()=>{ pop.hidden=true; input.setAttribute("aria-expanded","false"); input.removeAttribute("aria-activedescendant"); };
+  syncShipSearch=()=>{ input.value=sel.selectedIndex>0 ? sel.selectedOptions[0].dataset.name : ""; };
+  const choose=i=>{
+    const index=rows[i].ship.index, changed=index!==sel.selectedIndex;
+    sel.selectedIndex=index; syncShipSearch(); close();
+    if(changed) onShipPick();                        // re-picking keeps any grid edits
+  };
+
+  input.addEventListener("focus",()=>{ input.select(); open(""); });
+  input.addEventListener("click",()=>{ if(pop.hidden){ input.select(); open(""); } });
+  input.addEventListener("input",()=>open(input.value));
+  input.addEventListener("blur",()=>{ close(); syncShipSearch(); });
+  pop.addEventListener("mousedown",e=>e.preventDefault());   // keep focus while tapping or scrolling
+  input.addEventListener("keydown",e=>{
+    if(e.isComposing) return;
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+      e.preventDefault();
+      if(pop.hidden){ open(""); return; }
+      const step=e.key==="ArrowDown"?1:-1;
+      setActive((active+step+rows.length)%rows.length, true);
+    } else if(e.key==="Enter" && !pop.hidden){ e.preventDefault(); if(rows[active]) choose(active); }
+    else if(e.key==="Escape"){ e.preventDefault(); close(); syncShipSearch(); }
+  });
+  syncShipSearch();
 }
 
 // Build N empty capacity rows, then let redistribute() fill them by splitting the ship's
@@ -1259,9 +1429,13 @@ function initBuilder(){
   addDeliveryRow();
 }
 
+// browsers may restore the chosen ship after load; bring the visible controls in line
+window.addEventListener("pageshow",()=>setTimeout(()=>{ syncModuleBar(); syncShipSearch(); checkGridSum(); },0));
+
 window.addEventListener("DOMContentLoaded",()=>{
   initBuilder();
   initShipPicker();
+  initShipSearch();
   renderEarnings();
   if(document.getElementById("grids").value.trim()) textToRows(); // restore rows from any saved text
   syncModuleBar();

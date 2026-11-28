@@ -46,6 +46,12 @@ Deliver 1 Scrap to Baijini from L4
 
 Mission codes (`L2-96`, `BP-20`, …) are generated automatically from pickup + total SCU.
 
+### Finding your ship
+
+Start typing in the ship box to filter the list to names containing what you typed; add
+words to narrow it further. If nothing matches exactly, close spellings are suggested.
+Use the arrow keys and Enter, or tap a result.
+
 ### Modular ships
 
 Ships such as the RSI Galaxy are listed once. Pick the ship, then tap the installed module;
