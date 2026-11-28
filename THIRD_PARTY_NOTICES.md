@@ -2,8 +2,9 @@
 
 ## sc-cargo.space — cargo grid layouts
 
-The per-ship cargo grid sizes in `index.html` (the `LAYOUTS` block, written by
-`scripts/refresh_grids.py`) come from the grid files in
+Most per-ship cargo grid sizes in `index.html` (the `LAYOUTS` block, written by
+`scripts/refresh_grids.py`) come from the Star Citizen Wiki API. The ships listed in
+`LAYOUTS_SCC`, which the wiki has no grids for, come from the grid files in
 [sccargospace/sc-cargo.space](https://github.com/sccargospace/sc-cargo.space) (`src/grids/`),
 used under the MIT License:
 

@@ -59,9 +59,11 @@ Use the arrow keys and Enter, or tap a result.
 ### Real cargo grids
 
 For most ships, picking the ship fills in its real cargo grids (the Gatac Railen gets
-4 × 128 + 2 × 64, for example). Grid sizes come from
-[sc-cargo.space](https://sc-cargo.space) (MIT licence, see `THIRD_PARTY_NOTICES.md`) and are
-refreshed weekly by `python scripts/refresh_grids.py`. Change the grid count to split the
+2 × 64 + 4 × 128, for example). Grid sizes come from the
+[Star Citizen Wiki API](https://api.star-citizen.wiki), which reads them from the game files.
+Ships the wiki has no grids for fall back to [sc-cargo.space](https://sc-cargo.space)
+(MIT licence, see `THIRD_PARTY_NOTICES.md`). Both are refreshed weekly by
+`python scripts/refresh_grids.py`. Change the grid count to split the
 hold into zones instead; **Use real grids** puts them back. A ship whose name doesn't match
 on its own can be tied to its grid file in `scripts/grid_overrides.json`.
 
