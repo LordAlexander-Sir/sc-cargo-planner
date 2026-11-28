@@ -3,7 +3,7 @@
 
 Keeps the planner a single self-contained file (no runtime fetch): this script
 regenerates the `const SHIPS=[...]` array between the SHIPS:START / SHIPS:END
-markers. Run it locally, or let .github/workflows/update-ships.yml run it weekly.
+markers, plus `const MODULAR={...}` (from ship_overrides.json) between MODULAR:START / END. Run it locally, or let .github/workflows/update-ships.yml run it weekly.
 
     python scripts/refresh_ships.py            # fetch + rewrite index.html
     python scripts/refresh_ships.py --check     # exit 1 if the file would change
@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
 OVERRIDES = Path(__file__).resolve().parent / "ship_overrides.json"
 START, END = "// SHIPS:START", "// SHIPS:END"
+MOD_START, MOD_END = "// MODULAR:START", "// MODULAR:END"
 
 
 def fetch_ships(url=API):
@@ -36,15 +37,41 @@ def fetch_ships(url=API):
     return ships
 
 
-def apply_overrides(ships):
-    # Manual corrections that must survive the API refresh (modular ships, stale UEX numbers).
+def load_overrides():
     if not OVERRIDES.exists():
-        return ships
-    ov = json.loads(OVERRIDES.read_text(encoding="utf-8"))
+        return {}
+    return json.loads(OVERRIDES.read_text(encoding="utf-8"))
+
+
+def check_modular(modular):
+    # Fail loudly here rather than ship a layout the planner would silently misread.
+    for ship, cfg in modular.items():
+        if not cfg.get("modules"):
+            raise ValueError(f"{ship}: needs at least one module")
+        for module, grids in cfg["modules"].items():
+            layout = cfg.get("base", []) + grids
+            names = [n for n, _ in layout]
+            if not layout:
+                raise ValueError(f"{ship} / {module}: no cargo grids")
+            if len(set(names)) != len(names):
+                raise ValueError(f"{ship} / {module}: duplicate grid name")
+            for n, scu in layout:
+                if not n.strip() or any(c in n for c in '="<>\n'):
+                    raise ValueError(f"{ship} / {module}: bad grid name {n!r}")
+                if type(scu) is not int or scu < 1:
+                    raise ValueError(f"{ship} / {module}: {n} needs a whole SCU above 0")
+
+
+def apply_overrides(ships, ov):
+    # Manual corrections that must survive the API refresh (modular ships, stale UEX numbers).
     for name in ov.get("remove", []):
         ships.pop(name, None)
     for name, scu in ov.get("set", {}).items():
         ships[name] = int(scu)
+    # Modular ships are listed once, from MODULAR; drop flat entries ("X" or "X (Cargo)").
+    for mod in ov.get("modular", {}):
+        for name in [n for n in ships if n == mod or n.startswith(mod + " (")]:
+            del ships[name]
     return ships
 
 
@@ -53,13 +80,24 @@ def render(ships):
     return f"const SHIPS=[{body}];"
 
 
-def rewrite(ships):
+def render_modular(modular):
+    body = json.dumps(modular, separators=(",", ":")).replace("<", "\\u003c")
+    return f"const MODULAR={body};"
+
+
+def rewrite(ships, modular):
     text = INDEX.read_text(encoding="utf-8")
     block = f"{START}\n{render(ships)}\n{END}"
     if START in text and END in text:
         new = re.sub(re.escape(START) + r".*?" + re.escape(END), block, text, flags=re.S)
     else:  # first run: wrap the existing bare `const SHIPS=[...]` line
         new = re.sub(r"const SHIPS=\[.*?\];", block, text, flags=re.S)
+    mod_block = f"{MOD_START}\n{render_modular(modular)}\n{MOD_END}"
+    if MOD_START in new and MOD_END in new:
+        pattern = re.escape(MOD_START) + r".*?" + re.escape(MOD_END)
+        new = re.sub(pattern, lambda _: mod_block, new, flags=re.S)
+    else:  # first run: add it right after the ship list
+        new = new.replace(END, f"{END}\n{mod_block}", 1)
     return text, new
 
 
@@ -73,11 +111,14 @@ def main():
     if not raw:
         print("No ships returned from API — aborting.", file=sys.stderr)
         return 2
-    ships = sorted(apply_overrides(raw).items())
-    old, new = rewrite(ships)
+    ov = load_overrides()
+    modular = ov.get("modular", {})
+    check_modular(modular)
+    ships = sorted(apply_overrides(raw, ov).items())
+    old, new = rewrite(ships, modular)
     changed = old != new
     scus = [s for _, s in ships]
-    print(f"{len(ships)} cargo ships (SCU {min(scus)}..{max(scus)}).", end=" ")
+    print(f"{len(ships)} fixed + {len(modular)} modular cargo ships (SCU {min(scus)}..{max(scus)}).", end=" ")
     if args.check:
         print("CHANGED" if changed else "up to date")
         return 1 if changed else 0

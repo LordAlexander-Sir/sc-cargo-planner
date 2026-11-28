@@ -1,10 +1,17 @@
 {
-  "_comment": "Manual corrections applied on top of the UEX vehicles data by refresh_ships.py, so they survive the weekly auto-refresh. 'remove' drops bad/placeholder names; 'set' adds or overrides a ship's total cargo SCU. Use this for modular ships (one entry per module config) and for any ship whose UEX number is wrong (e.g. stale concept figures).",
-  "remove": [
-    "RSI Galaxy"
-  ],
-  "set": {
-    "RSI Galaxy (Cargo)": 720,
-    "RSI Galaxy (Medical)": 64
+  "_comment": "Manual corrections applied on top of the UEX vehicles data by refresh_ships.py, so they survive the weekly auto-refresh. 'remove' drops bad/placeholder names; 'set' adds or overrides a ship's total cargo SCU. 'modular' describes ships with swappable modules: 'base' grids are always fitted, each module adds its own grids ([name, SCU]), optional 'notes' show under the module buttons. It replaces any UEX entry of the same name, and totals are summed from the grids.",
+  "remove": [],
+  "set": {},
+  "modular": {
+    "RSI Galaxy": {
+      "base": [["Hangar 1", 16], ["Hangar 2", 16], ["Hangar 3", 16], ["Hangar 4", 16]],
+      "modules": {
+        "Cargo": [["Module", 656]],
+        "Medical": []
+      },
+      "notes": {
+        "Cargo": "The 656 SCU module is shown as one grid. To split it into zones, use Edit as text."
+      }
+    }
   }
 }

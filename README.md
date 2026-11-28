@@ -46,6 +46,15 @@ Deliver 1 Scrap to Baijini from L4
 
 Mission codes (`L2-96`, `BP-20`, …) are generated automatically from pickup + total SCU.
 
+### Modular ships
+
+Ships such as the RSI Galaxy are listed once. Pick the ship, then tap the installed module;
+the grids fill in with that layout, and the last module you used is remembered in your
+browser. Changing module replaces any grid edits.
+
+To add or correct a layout, edit `modular` in `scripts/ship_overrides.json`, then run
+`python scripts/refresh_ships.py` (or the **Update ship list** action).
+
 ## What it checks
 
 Every plan must pass, or it shows an error instead:
