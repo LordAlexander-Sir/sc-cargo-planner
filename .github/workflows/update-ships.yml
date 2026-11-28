@@ -30,6 +30,9 @@ jobs:
       - name: Refresh locations from UEX
         if: success() || failure()
         run: python scripts/refresh_locations.py
+      - name: Refresh cargo grid layouts from sc-cargo.space
+        if: success() || failure()
+        run: python scripts/refresh_grids.py
       - name: Refresh commodities from UEX
         if: success() || failure()
         run: python scripts/refresh_commodities.py

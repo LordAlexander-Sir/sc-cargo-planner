@@ -1,0 +1,14 @@
+{
+  "_comment": "Used by refresh_grids.py. 'aliases' ties a sc-cargo.space grid file (name without .json) to our ship name when the two are spelled too differently to match on their own. 'skip' lists our ship names that should never get a grid layout (keep the even split instead).",
+  "aliases": {
+    "aurora_cl": "RSI Aurora Mk I CL",
+    "aurora_es": "RSI Aurora Mk I ES",
+    "aurora_ln": "RSI Aurora Mk I LN",
+    "aurora_lx": "RSI Aurora Mk I LX",
+    "aurora_mr": "RSI Aurora Mk I MR",
+    "mpuv_c": "Argo MPUV Cargo",
+    "mpuv_t": "Argo MPUV Tractor",
+    "shiv": "Grey's Market Shiv"
+  },
+  "skip": []
+}
