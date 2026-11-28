@@ -362,39 +362,326 @@ Deliver 19 Aluminum to Seraphim Station"></textarea>
 
 const PALETTE = ["#534AB7","#0F6E56","#993C1D","#993556","#185FA5","#3B6D11","#854F0B","#A32D2D","#5F5E5A","#1a1a1a"];
 
-// Triangulated node coordinates (Gm) reconstructed from UEX distances — covers all
-// Stanton + Pyro hubs. Within a system distance is Euclidean; across systems it routes
-// through the jump gateways. Validated against real UEX distances to ~0.8 Gm.
-const GEO={"Baijini":{"s":"St","c":[91.7,24.2,-1.3]},"Area18":{"s":"St","c":[91.7,24.2,-1.3]},"L1":{"s":"St","c":[89.0,22.5,-1.4]},"L2":{"s":"St","c":[94.4,26.0,-1.6]},"L3":{"s":"St","c":[41.0,1.5,13.4]},"L4":{"s":"St","c":[94.8,-3.7,2.3]},"L5":{"s":"St","c":[66.0,37.5,4.1]},"Everus":{"s":"St","c":[80.7,5.1,3.3]},"Lorville":{"s":"St","c":[80.7,5.1,3.3]},"HURL1":{"s":"St","c":[79.7,5.7,3.6]},"HURL2":{"s":"St","c":[81.7,4.6,2.9]},"HURL3":{"s":"St","c":[56.4,12.1,6.3]},"HURL4":{"s":"St","c":[72.2,-3.1,9.1]},"HURL5":{"s":"St","c":[77.9,17.6,3.9]},"Seraphim":{"s":"St","c":[51.2,15.7,6.3]},"Orison":{"s":"St","c":[51.2,15.7,6.3]},"CRUL1":{"s":"St","c":[53.2,15.6,7.8]},"CRUL4":{"s":"St","c":[66.2,27.6,5.2]},"CRUL5":{"s":"St","c":[53.9,-2.2,10.7]},"PortTressler":{"s":"St","c":[81.1,-33.5,9.0]},"NewBabbage":{"s":"St","c":[81.1,-33.5,9.0]},"MICL1":{"s":"St","c":[80.1,-29.0,13.5]},"MICL2":{"s":"St","c":[82.5,-36.8,10.4]},"MICL3":{"s":"St","c":[56.2,49.6,0.0]},"MICL4":{"s":"St","c":[39.5,-21.6,16.1]},"MICL5":{"s":"St","c":[109.9,-2.7,0.6]},"Pyro:PyroVIL3":{"s":"Py","c":[52.3,70.7,0.0]},"Pyro:PyroVIL5":{"s":"Py","c":[115.6,-16.5,7.3]},"Pyro:BloomL3":{"s":"Py","c":[52.0,20.0,-1.5]},"Pyro:PyroVL2":{"s":"Py","c":[12.0,30.6,0.3]},"Pyro:PyroVL4":{"s":"Py","c":[70.2,40.5,-8.6]},"Pyro:PyroVL5":{"s":"Py","c":[16.5,-23.3,13.4]},"Pyro:PyroVIL4":{"s":"Py","c":[-13.4,-23.3,29.4]},"Pyro:MonoxL4":{"s":"Py","c":[56.6,11.1,6.8]},"Pyro:BloomL1":{"s":"Py","c":[45.3,-13.1,6.0]},"Pyro:PyroI":{"s":"Py","c":[43.0,-1.7,4.4]},"Pyro:Monox":{"s":"Py","c":[47.9,13.2,5.7]},"Pyro:Bloom":{"s":"Py","c":[45.2,-14.7,1.0]},"Pyro:PyroIV":{"s":"Py","c":[15.4,28.4,-0.4]},"Pyro:Terminus":{"s":"Py","c":[54.0,-63.7,29.2]}};
-const GATE={"StPy":[78.8,34.0,-1.6],"PySt":[103.0,0.0,0.0]};
-const JUMP=150; // approximate cost (Gm-equivalent) of a Stanton<->Pyro jump
-function eu(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); }
-// Approximate coordinates for outposts/stations not in GEO, by their parent body. This
-// keeps distance/routing sane (and silences the "unrecognized" warning) WITHOUT merging
-// distinct delivery points — each station keeps its own key so per-station verification and
-// box-by-box delivery stay correct; only the coordinates fall back to the body.
-const BODY_HINTS=[
-  [/\bdaymar\b|\bcellin\b|\byela\b|crusader|\bscd\b/, "Seraphim"],                          // Crusader & its moons
-  [/\bcalliope\b|\bclio\b|\beuterpe\b|microtech|babbage|\bsm0\b|\bsmca\b/, "PortTressler"], // microTech & its moons
-  [/\baberdeen\b|\barial\b|\bita\b|\bmagda\b|hurston|lorville|riker/, "Everus"],            // Hurston & its moons
-  [/\bwala\b|\blyria\b|arccorp|shubin|samson|mining area/, "Baijini"]                       // ArcCorp & its moons (default for these families)
-];
-function bodyOf(name){
-  const x=" "+name.toLowerCase().replace(/[^a-z0-9]+/g," ")+" ";
-  for(const [re,hub] of BODY_HINTS){ if(re.test(x)) return GEO[hub]; }
+// ---- Locations and distances ----
+// Generated from the UEX Corp API by scripts/refresh_locations.py (run weekly by
+// .github/workflows/update-ships.yml). Don't hand-edit; corrections go in
+// scripts/location_overrides.json. Distances are UEX's, in Gm, between the orbits that
+// places sit at, so places sharing a planet (its surface, moons and station) are 0 apart.
+// LOCATIONS:START
+const LOCATION_DATA={
+"jumpCost":150,
+"systems":{"55":"Nyx","64":"Pyro","68":"Stanton"},
+"jumps":[[55,396,64,395],[55,397,68,394],[64,395,55,396],[64,398,68,360],[68,360,64,398],[68,394,55,397]],
+"locations":[
+["ARC-L1 Wide Forest",68,326,"ArcCorp",["arccorpl1","arccorplagrangepoint1","arcl1","arcl1wideforest","arcl1wideforeststation","wideforest","wideforeststation"],["arccorp","stanton"]],
+["ARC-L2 Lively Pathway",68,327,"ArcCorp",["arccorpl2","arccorplagrangepoint2","arcl2","arcl2livelypathway","arcl2livelypathwaystation","livelypathway","livelypathwaystation"],["arccorp","stanton"]],
+["ARC-L3 Modern Express",68,328,"ArcCorp",["arccorpl3","arccorplagrangepoint3","arcl3","arcl3modernexpress","arcl3modernexpressstation","modernexpress","modernexpressstation"],["arccorp","stanton"]],
+["ARC-L4 Faint Glen",68,329,"ArcCorp",["arccorpl4","arccorplagrangepoint4","arcl4","arcl4faintglen","arcl4faintglenstation","faintglen","faintglenstation"],["arccorp","stanton"]],
+["ARC-L5 Yellow Core",68,330,"ArcCorp",["arccorpl5","arccorplagrangepoint5","arcl5","arcl5yellowcore","arcl5yellowcorestation","yellowcore","yellowcorestation"],["arccorp","stanton"]],
+["ArcCorp Mining Area 045",68,4,"Wala",["arccorp045","arccorpmining045","arccorpminingarea045","miningarea045"],["arccorp","stanton","wala"]],
+["ArcCorp Mining Area 048",68,4,"Wala",["arccorp048","arccorpmining048","arccorpminingarea048","miningarea048"],["arccorp","stanton","wala"]],
+["ArcCorp Mining Area 056",68,4,"Wala",["arccorp056","arccorpmining056","arccorpminingarea056","miningarea056"],["arccorp","stanton","wala"]],
+["ArcCorp Mining Area 061",68,4,"Wala",["arccorp061","arccorpmining061","arccorpminingarea061","miningarea061"],["arccorp","stanton","wala"]],
+["ArcCorp Mining Area 141",68,59,"Daymar",["arccorp141","arccorpmining141","arccorpminingarea141","miningarea141"],["crusader","daymar","stanton"]],
+["ArcCorp Mining Area 157",68,59,"Yela",["arccorp157","arccorpmining157","arccorpminingarea157","miningarea157"],["crusader","stanton","yela"]],
+["Area 18",68,4,"ArcCorp",["area18","rikermemorial","rikermemorialspaceport"],["arccorp","stanton"]],
+["Arid Reach",64,241,"Monox",["aridreach"],["monox","pyro"]],
+["Ashland",64,244,"Ignis",["ashland"],["ignis","pyro","pyrov"]],
+["Astor's Clearing",68,190,"MicroTech",["astors","astorsclearing"],["microtech","stanton"]],
+["Baijini Point",68,4,"ArcCorp",["baijini","baijinipoint"],["arccorp","stanton"]],
+["Benson Mining Outpost",68,59,"Yela",["benson","bensonminingoutpost"],["crusader","stanton","yela"]],
+["Blackrock Exchange",64,245,"Terminus",["blackrockexchange"],["pyro","terminus"]],
+["Bloodshot Ridge",68,190,"MicroTech",["bloodshotridge"],["microtech","stanton"]],
+["Bountiful Harvest Hydroponics",68,59,"Daymar",["bontiful","bountifulharvesthydroponics"],["crusader","daymar","stanton"]],
+["Brio's Breaker Yard",68,59,"Daymar",["brios","briosbreakeryard"],["crusader","daymar","stanton"]],
+["Bud's Growery",68,190,"Euterpe",["buds","budsgrowery"],["euterpe","microtech","stanton"]],
+["Bueno Ravine",64,242,"Bloom",["buenoravine"],["bloom","pyro"]],
+["Bullock's Reach",64,245,"Terminus",["bullocksreach"],["pyro","terminus"]],
+["Canard View",64,245,"Terminus",["canardview"],["pyro","terminus"]],
+["Carver's Ridge",64,242,"Bloom",["carversridge"],["bloom","pyro"]],
+["Chawla's Beach",64,244,"Pyro IV",["chawla","chawlasbeach"],["pyro","pyroiv"]],
+["Checkmate",64,392,"Monox",["checkmate","checkmatestation","monoxl4","monoxlagrangepoint4","pyro2l4","pyro2lagrangepoint4","pyroiil4","pyroiilagrangepoint4"],["monox","pyro"]],
+["CRU-L1 Ambitious Dream",68,331,"Crusader",["ambitiousdream","ambitiousdreamstation","crul1","crul1ambitiousdream","crul1ambitiousdreamstation","crusaderl1","crusaderlagrangepoint1"],["crusader","stanton"]],
+["CRU-L4 Shallow Fields",68,332,"Crusader",["crul4","crul4shallowfields","crul4shallowfieldsstation","crusaderl4","crusaderlagrangepoint4","shallowfields","shallowfieldsstation"],["crusader","stanton"]],
+["CRU-L5 Beautiful Glen",68,333,"Crusader",["beautifulglen","beautifulglenstation","crul5","crul5beautifulglen","crul5beautifulglenstation","crusaderl5","crusaderlagrangepoint5"],["crusader","stanton"]],
+["Cutter's Rig",68,116,"Hurston",["cuttersrig"],["hurston","stanton"]],
+["Deakins Research",68,59,"Yela",["deakins","deakinsresearch"],["crusader","stanton","yela"]],
+["Devlin Scrap & Salvage",68,190,"Euterpe",["devlin","devlinscrapandsalvage","devlinscrapsalvage"],["euterpe","microtech","stanton"]],
+["Dudley & Daughters",64,391,"Terminus",["dudley","dudleyanddaughters","dudleydaughters","pyrovil4","pyrovilagrangepoint4"],["pyro","terminus"]],
+["Dunboro",68,190,"MicroTech",["dunboro"],["microtech","stanton"]],
+["Endgame",64,355,"Pyro IV",["endgame","pyrovil3","pyrovilagrangepoint3"],["pyro","pyroiv"]],
+["Everus Harbor",68,116,"Hurston",["everus","everusharbor"],["hurston","stanton"]],
+["Fallow Field",64,243,"Pyro IV",["fallowfield"],["pyro","pyroiv"]],
+["Feo Canyon Depot",64,244,"Fairo",["feocanyondepot"],["fairo","pyro","pyrov"]],
+["Finn's Folly",68,116,"Hurston",["finnsfolly"],["hurston","stanton"]],
+["Frigid Knot",64,242,"Bloom",["frigidknot"],["bloom","pyro"]],
+["Frostbite",68,190,"MicroTech",["frostbite"],["microtech","stanton"]],
+["Gallete Family Farms",68,59,"Cellin",["gallete","galletefamilyfarms"],["cellin","crusader","stanton"]],
+["Gaslight",64,388,"Pyro V",["gaslight","pyro5l2","pyro5lagrangepoint2","pyrovl2","pyrovlagrangepoint2"],["pyro","pyrov"]],
+["Ghost Hollow",68,190,"MicroTech",["ghosthollow"],["microtech","stanton"]],
+["Goner's Deal",64,244,"Pyro IV",["gonersdeal"],["pyro","pyroiv"]],
+["Gray Gardens Depot",64,240,"Pyro I",["graygardens","graygardensdepot"],["pyro","pyroi"]],
+["Grim HEX",68,59,"Yela",["greenimperialhousingexchange","grimhex"],["crusader","stanton","yela"]],
+["Harper's Point",68,190,"MicroTech",["harpers","harperspoint"],["microtech","stanton"]],
+["HDMS-Anderson",68,116,"Aberdeen",["anderson","hdmsanderson"],["aberdeen","hurston","stanton"]],
+["HDMS-Bezdek",68,116,"Arial",["bezdek","hdmsbezdek"],["arial","hurston","stanton"]],
+["HDMS-Edmond",68,116,"Hurston",["edmond","hdmsedmond"],["hurston","stanton"]],
+["HDMS-Hadley",68,116,"Hurston",["hadley","hdmshadley"],["hurston","stanton"]],
+["HDMS-Hahn",68,116,"Magda",["hahn","hdmshahn"],["hurston","magda","stanton"]],
+["HDMS-Lathan",68,116,"Arial",["hdmslathan","lathan"],["arial","hurston","stanton"]],
+["HDMS-Norgaard",68,116,"Aberdeen",["hdmsnorgaard","norgaard"],["aberdeen","hurston","stanton"]],
+["HDMS-Oparei",68,116,"Hurston",["hdmsoparei","oparei"],["hurston","stanton"]],
+["HDMS-Perlman",68,116,"Magda",["hdmsperlman","perlman"],["hurston","magda","stanton"]],
+["HDMS-Pinewood",68,116,"Hurston",["hdmspinewood","pinewood"],["hurston","stanton"]],
+["HDMS-Ryder",68,116,"Ita",["hdmsryder","ryder"],["hurston","ita","stanton"]],
+["HDMS-Stanhope",68,116,"Hurston",["hdmsstanhope","stanhope"],["hurston","stanton"]],
+["HDMS-Thedus",68,116,"Hurston",["hdmsthedus","thedus"],["hurston","stanton"]],
+["HDMS-Woodruff",68,116,"Ita",["hdmswoodruff","woodruff"],["hurston","ita","stanton"]],
+["Hickes Research",68,59,"Cellin",["hickes","hickesresearch"],["cellin","crusader","stanton"]],
+["Humboldt Mines",68,4,"Lyria",["humboldt","humboldtmines"],["arccorp","lyria","stanton"]],
+["HUR-L1 Green Glade",68,334,"Hurston",["greenglade","greengladestation","hurl1","hurl1greenglade","hurl1greengladestation","hurstonl1","hurstonlagrangepoint1"],["hurston","stanton"]],
+["HUR-L2 Faithful Dream",68,335,"Hurston",["faithfuldream","faithfuldreamstation","hurl2","hurl2faithfuldream","hurl2faithfuldreamstation","hurstonl2","hurstonlagrangepoint2"],["hurston","stanton"]],
+["HUR-L3 Thundering Express",68,336,"Hurston",["hurl3","hurl3thunderingexpress","hurl3thunderingexpressstation","hurstonl3","hurstonlagrangepoint3","thunderingexpress","thunderingexpressstation"],["hurston","stanton"]],
+["HUR-L4 Melodic Fields",68,337,"Hurston",["hurl4","hurl4melodicfields","hurl4melodicfieldsstation","hurstonl4","hurstonlagrangepoint4","melodicfields","melodicfieldsstation"],["hurston","stanton"]],
+["HUR-L5 High Course",68,338,"Hurston",["highcourse","highcoursestation","hurl5","hurl5highcourse","hurl5highcoursestation","hurstonl5","hurstonlagrangepoint5"],["hurston","stanton"]],
+["INS Jericho",68,339,"MicroTech",["insjericho"],["microtech","stanton"]],
+["Jackson's Swap",64,241,"Monox",["jacksonsswap"],["monox","pyro"]],
+["Jumptown (Daymar)",68,59,"Daymar",["jumptown","jumptowndaymar"],["crusader","daymar","stanton"]],
+["Jumptown (Yela)",68,59,"Yela",["jumpdown","jumptown","jumptownyela"],["crusader","stanton","yela"]],
+["Kabir's Post",64,244,"Ignis",["kabirspost"],["ignis","pyro","pyrov"]],
+["Kinder Plots",64,245,"Terminus",["kinderplots"],["pyro","terminus"]],
+["Kudre Ore",68,59,"Daymar",["kudreore"],["crusader","daymar","stanton"]],
+["Last Ditch",64,241,"Monox",["lastditch"],["monox","pyro"]],
+["Last Landings",64,245,"Terminus",["lastlandings"],["pyro","terminus"]],
+["Levski",55,325,"",["levski"],["nyx"]],
+["Lorville",68,116,"Hurston",["lorville","teasa","teasaspaceport"],["hurston","stanton"]],
+["Loveridge Mineral Reserve",68,4,"Lyria",["loveridge","loveridgemineralreserve"],["arccorp","lyria","stanton"]],
+["Ludlow",68,116,"Hurston",["ludlow"],["hurston","stanton"]],
+["Maker's Point",68,116,"Hurston",["makers","makerspoint"],["hurston","stanton"]],
+["Megumi Refueling",64,374,"Terminus",["megumi","megumirefueling","pyrovil5","pyrovilagrangepoint5"],["pyro","terminus"]],
+["MIC-L1 Shallow Frontier",68,339,"MicroTech",["micl1","micl1shallowfrontier","micl1shallowfrontierstation","microtechl1","microtechlagrangepoint1","shallowfrontier","shallowfrontierstation"],["microtech","stanton"]],
+["MIC-L2 Long Forest",68,340,"MicroTech",["longforest","longforeststation","micl2","micl2longforest","micl2longforeststation","microtechl2","microtechlagrangepoint2"],["microtech","stanton"]],
+["MIC-L3 Endless Odyssey",68,341,"MicroTech",["endlessodyssey","endlessodysseystation","micl3","micl3endlessodyssey","micl3endlessodysseystation","microtechl3","microtechlagrangepoint3"],["microtech","stanton"]],
+["MIC-L4 Red Crossroads",68,342,"MicroTech",["micl4","micl4redcrossroads","micl4redcrossroadsstation","microtechl4","microtechlagrangepoint4","redcrossroads","redcrossroadsstation"],["microtech","stanton"]],
+["MIC-L5 Modern Icarus",68,343,"MicroTech",["micl5","micl5modernicarus","micl5modernicarusstation","microtechl5","microtechlagrangepoint5","modernicarus","modernicarusstation"],["microtech","stanton"]],
+["Moreland Hills",68,190,"MicroTech",["morelandhills"],["microtech","stanton"]],
+["Narena's Rest",64,242,"Bloom",["narenasrest"],["bloom","pyro"]],
+["New Babbage",68,190,"MicroTech",["newbabbage"],["microtech","stanton"]],
+["NT-999-XX",68,59,"Yela",["nt999xx"],["crusader","stanton","yela"]],
+["NT-999-XXII",68,59,"Yela",["nt999ii","nt999xxii"],["crusader","stanton","yela"]],
+["Nuen Waste Management",68,59,"Daymar",["nuen","nuenwastemanagement"],["crusader","daymar","stanton"]],
+["Nyx Gateway (Pyro)",64,395,"",["nyxgateway","nyxgatewaypyro"],["pyro"]],
+["Nyx Gateway (Stanton)",68,394,"",["nyxgateway","nyxgatewaystanton"],["stanton"]],
+["Orbituary",64,242,"Bloom",["orbituary"],["bloom","pyro"]],
+["Orison",68,59,"Crusader",["augustdunlow","augustdunlowspaceport","dunlow","orison"],["crusader","stanton"]],
+["Ostler's Claim",64,241,"Monox",["ostlersclaim"],["monox","pyro"]],
+["Outpost 54",68,190,"MicroTech",["outpost54"],["microtech","stanton"]],
+["Paradise Cove",68,4,"Wala",["paradise","paradisecove"],["arccorp","stanton","wala"]],
+["Patch City",64,387,"Bloom",["blooml3","bloomlagrangepoint3","patchcity","pyro3l3","pyro3lagrangepoint3","pyroiiil3","pyroiiilagrangepoint3"],["bloom","pyro"]],
+["People's Service Station Alpha",55,401,"",["peoplesservicestationalpha","pssalpha"],["nyx"]],
+["People's Service Station Delta",55,402,"",["peoplesservicestationdelta","pssdelta"],["nyx"]],
+["People's Service Station Lambda",55,403,"",["peoplesservicestationlambda","psslambda"],["nyx"]],
+["People's Service Station Theta",55,404,"",["peoplesservicestationtheta","psstheta"],["nyx"]],
+["Picker's Field",68,116,"Hurston",["pickers","pickersfield"],["hurston","stanton"]],
+["Port Tressler",68,190,"MicroTech",["porttressler","tressler"],["microtech","stanton"]],
+["Private Property",68,59,"Cellin",["private","privateproperty"],["cellin","crusader","stanton"]],
+["Prophet's Peak",64,244,"Adir",["porphetspeak","prophetspeak"],["adir","pyro","pyrov"]],
+["Prospect Depot",64,242,"Bloom",["prospectdepot"],["bloom","pyro"]],
+["PYAM-FARSTAT-1-2",64,368,"Pyro I",["pyamfarstat12","pyro1l2","pyro1lagrangepoint2","pyroil2","pyroilagrangepoint2"],["pyro","pyroi"]],
+["PYAM-FARSTAT-1-3",64,369,"Pyro I",["pyamfarstat13","pyro1l3","pyro1lagrangepoint3","pyroil3","pyroilagrangepoint3"],["pyro","pyroi"]],
+["PYAM-FARSTAT-1-5",64,371,"Pyro I",["pyamfarstat15","pyro1l5","pyro1lagrangepoint5","pyroil5","pyroilagrangepoint5"],["pyro","pyroi"]],
+["PYAM-FARSTAT-2-3",64,364,"Monox",["monoxl3","monoxlagrangepoint3","pyamfarstat23","pyro2l3","pyro2lagrangepoint3","pyroiil3","pyroiilagrangepoint3"],["monox","pyro"]],
+["PYAM-FARSTAT-3-5",64,348,"Bloom",["blooml5","bloomlagrangepoint5","pyamfarstat35","pyro3l5","pyro3lagrangepoint5","pyroiiil5","pyroiiilagrangepoint5"],["bloom","pyro"]],
+["PYAM-FARSTAT-5-1",64,349,"Pyro V",["pyamfarstat51","pyro5l1","pyro5lagrangepoint1","pyrovl1","pyrovlagrangepoint1"],["pyro","pyrov"]],
+["PYAM-FARSTAT-5-3",64,351,"Pyro V",["pyamfarstat53","pyro5l3","pyro5lagrangepoint3","pyrovl3","pyrovlagrangepoint3"],["pyro","pyrov"]],
+["PYAM-FARSTAT-6-2",64,358,"Pyro IV",["pyamfarstat62","pyrovil2","pyrovilagrangepoint2"],["pyro","pyroiv"]],
+["PYAM-SUPVISR-3-4",64,347,"Bloom",["blooml4","bloomlagrangepoint4","pyamsupvisr34","pyro3l4","pyro3lagrangepoint4","pyroiiil4","pyroiiilagrangepoint4"],["bloom","pyro"]],
+["PYAM-SUPVISR-3-5",64,348,"Bloom",["blooml5","bloomlagrangepoint5","pyamsupvisr35","pyro3l5","pyro3lagrangepoint5","pyroiiil5","pyroiiilagrangepoint5"],["bloom","pyro"]],
+["Pyro Gateway (Nyx)",55,396,"",["pyrogateway","pyrogatewaynyx"],["nyx"]],
+["Pyro Gateway (Stanton)",68,360,"",["pyrogateway","pyrogatewaystanton"],["stanton"]],
+["Rappel",68,116,"Hurston",["rappel"],["hurston","stanton"]],
+["Rat's Nest",64,390,"Pyro V",["pyro5l5","pyro5lagrangepoint5","pyrovl5","pyrovlagrangepoint5","ratsnest"],["pyro","pyrov"]],
+["Raven's Roost",68,190,"MicroTech",["raven","ravensroost"],["microtech","stanton"]],
+["Rayari Anvik Research Outpost",68,190,"Calliope",["anvik","rayarianvik","rayarianvikresearchoutpost"],["calliope","microtech","stanton"]],
+["Rayari Cantwell Research Outpost",68,190,"Clio",["cantwell","rayaricantwell","rayaricantwellresearchoutpost"],["clio","microtech","stanton"]],
+["Rayari Deltana Research Outpost",68,190,"MicroTech",["deltana","rayarideltana","rayarideltanaresearchoutpost"],["microtech","stanton"]],
+["Rayari Kaltag Research Outpost",68,190,"Calliope",["kaltag","rayarikaltag","rayarikaltagresearchoutpost"],["calliope","microtech","stanton"]],
+["Rayari McGrath Research Outpost",68,190,"Clio",["mcgrath","rayarimcgrath","rayarimcgrathresearchoutpost"],["clio","microtech","stanton"]],
+["Razor's Edge",68,190,"MicroTech",["razorsedge"],["microtech","stanton"]],
+["Reclamation & Disposal Orinth",68,116,"Hurston",["reclamation","reclamationanddisposalorinth","reclamationdisposalorinth"],["hurston","stanton"]],
+["Rod's Fuel 'N Supplies",64,389,"Pyro V",["pyro5l4","pyro5lagrangepoint4","pyrovl4","pyrovlagrangepoint4","rodsfuel","rodsfuelnsupplies"],["pyro","pyrov"]],
+["Rough Landing",64,245,"Terminus",["roughlanding"],["pyro","terminus"]],
+["Ruin Station",64,245,"Terminus",["ruin","ruinstation"],["pyro","terminus"]],
+["Rustville",64,240,"Pyro I",["rustville"],["pyro","pyroi"]],
+["Sacren's Plot",64,244,"Pyro IV",["sacren","sacrensplot"],["pyro","pyroiv"]],
+["Sakura Sun Goldenrod Workcenter",68,190,"MicroTech",["sakurasungoldenrodworkcenter"],["microtech","stanton"]],
+["Sakura Sun Magnolia Workcenter",68,116,"Hurston",["sakurasunmagnolia","sakurasunmagnoliaworkcenter"],["hurston","stanton"]],
+["Samson & Son's Salvage Center",68,4,"Wala",["samson","samsonandsonssalvagecenter","samsonsonssalvagecenter"],["arccorp","stanton","wala"]],
+["Scarper's Turn",64,245,"Terminus",["scarpersturn"],["pyro","terminus"]],
+["Seer's Canyon",64,244,"Vatra",["seerscanyon"],["pyro","pyrov","vatra"]],
+["Seraphim Station",68,59,"Crusader",["seraphim","seraphimstation"],["crusader","stanton"]],
+["Shadowfall",64,242,"Bloom",["shadowfall"],["bloom","pyro"]],
+["Shady Glen",68,4,"Wala",["shadyglen"],["arccorp","stanton","wala"]],
+["Shepherd's Rest",64,242,"Bloom",["shepherdsrest"],["bloom","pyro"]],
+["Shubin Mining Facility SAL-2",68,4,"Lyria",["sal2","shubinminingfacilitysal2","shubinsal2"],["arccorp","lyria","stanton"]],
+["Shubin Mining Facility SAL-5",68,4,"Lyria",["sal5","shubinminingfacilitysal5","shubinsal5"],["arccorp","lyria","stanton"]],
+["Shubin Mining Facility SCD-1",68,59,"Daymar",["scd1","shubinminingfacilityscd1","shubinscd1"],["crusader","daymar","stanton"]],
+["Shubin Mining Facility SM0-10",68,190,"MicroTech",["shubin10","shubinminingfacilitysm010","shubinminingfacilitysmo10","shubinsm010","shubinsmo10","sm010","smo10"],["microtech","stanton"]],
+["Shubin Mining Facility SM0-13",68,190,"MicroTech",["shubin13","shubinminingfacilitysm013","shubinminingfacilitysmo13","shubinsm013","shubinsmo13","sm013","smo13"],["microtech","stanton"]],
+["Shubin Mining Facility SM0-18",68,190,"MicroTech",["shubin18","shubinminingfacilitysm018","shubinminingfacilitysmo18","shubinsm018","shubinsmo18","sm018","smo18"],["microtech","stanton"]],
+["Shubin Mining Facility SM0-22",68,190,"MicroTech",["shubin22","shubinminingfacilitysm022","shubinminingfacilitysmo22","shubinsm022","shubinsmo22","sm022","smo22"],["microtech","stanton"]],
+["Shubin Mining Facility SMCa-6",68,190,"Calliope",["shubina6","shubinminingfacilitysmca6","shubinsmca6","smca6"],["calliope","microtech","stanton"]],
+["Shubin Mining Facility SMCa-8",68,190,"Calliope",["shubina8","shubinminingfacilitysmca8","shubinsmca8","smca8"],["calliope","microtech","stanton"]],
+["Slowburn Depot",64,241,"Monox",["slowburn","slowburndepot"],["monox","pyro"]],
+["Stag's Rut",64,240,"Pyro I",["stagsrut"],["pyro","pyroi"]],
+["Stanton Gateway (Nyx)",55,397,"",["stantongateway","stantongatewaynyx"],["nyx"]],
+["Stanton Gateway (Pyro)",64,398,"",["stantongateway","stantongatewaypyro"],["pyro"]],
+["Starlight Service Station",64,393,"Bloom",["blooml1","bloomlagrangepoint1","pyro3l1","pyro3lagrangepoint1","pyroiiil1","pyroiiilagrangepoint1","starlight","starlightservice","starlightservicestation"],["bloom","pyro"]],
+["Stonetree",64,245,"Terminus",["stonetree"],["pyro","terminus"]],
+["Sunset Mesa",64,241,"Monox",["sunsetmesa"],["monox","pyro"]],
+["Terra Gateway (Stanton)",68,361,"",["terragateway","terragatewaystanton"],["stanton"]],
+["Terra Mills HydroFarm",68,59,"Cellin",["terramills","terramillshydrofarm"],["cellin","crusader","stanton"]],
+["The Golden Riviera",64,242,"Bloom",["thegoldenriviera"],["bloom","pyro"]],
+["The Necropolis",68,190,"MicroTech",["necropolis","thenecropolis"],["microtech","stanton"]],
+["The Orphanage",68,4,"Lyria",["orphanage","theorphanage"],["arccorp","lyria","stanton"]],
+["The Yard",64,242,"Bloom",["theyard"],["bloom","pyro"]],
+["Tram & Myers Mining",68,59,"Cellin",["tram","tramandmyersmining","trammyersmining"],["cellin","crusader","stanton"]],
+["Weeping Cove",68,116,"Hurston",["weepingcove"],["hurston","stanton"]],
+["Windfall",64,242,"Bloom",["windfall"],["bloom","pyro"]],
+["Yang's Place",64,241,"Monox",["yangsplace"],["monox","pyro"]],
+["Zephyr",68,116,"Hurston",["zephyr"],["hurston","stanton"]]
+],
+"bodies":{"aberdeen":[68,116,"Aberdeen"],"adir":[64,244,"Adir"],"arccorp":[68,4,"ArcCorp"],"arial":[68,116,"Arial"],"bloom":[64,242,"Bloom"],"calliope":[68,190,"Calliope"],"cellin":[68,59,"Cellin"],"clio":[68,190,"Clio"],"crusader":[68,59,"Crusader"],"daymar":[68,59,"Daymar"],"delamar":[55,325,"Delamar"],"euterpe":[68,190,"Euterpe"],"fairo":[64,244,"Fairo"],"hurston":[68,116,"Hurston"],"ignis":[64,244,"Ignis"],"ita":[68,116,"Ita"],"lyria":[68,4,"Lyria"],"magda":[68,116,"Magda"],"microtech":[68,190,"MicroTech"],"monox":[64,241,"Monox"],"pyro1":[64,240,"Pyro I"],"pyro2":[64,241,"Monox"],"pyro3":[64,242,"Bloom"],"pyro4":[64,244,"Pyro IV"],"pyro5":[64,244,"Pyro V"],"pyro6":[64,245,"Terminus"],"pyroi":[64,240,"Pyro I"],"pyroii":[64,241,"Monox"],"pyroiii":[64,242,"Bloom"],"pyroiv":[64,244,"Pyro IV"],"pyrov":[64,244,"Pyro V"],"pyrovi":[64,245,"Terminus"],"terminus":[64,245,"Terminus"],"vatra":[64,244,"Vatra"],"wala":[68,4,"Wala"],"yela":[68,59,"Yela"]},
+"distances":{
+"55":{"325-396":32,"325-397":13,"325-401":36,"325-402":36,"325-403":62,"325-404":52,"396-397":44,"396-401":49,"396-402":69,"396-403":55,"396-404":70,"397-401":34,"397-402":25,"397-403":72,"397-404":54,"401-402":52,"401-403":96,"401-404":87,"402-403":84,"402-404":52,"403-404":47},
+"64":{"240-241":15,"240-242":13,"240-243":41,"240-244":41,"240-245":65,"240-347":10,"240-348":25,"240-349":36,"240-351":49,"240-355":73,"240-358":67,"240-364":14,"240-368":1,"240-369":17,"240-371":8,"240-374":74,"240-387":24,"240-388":45,"240-389":50,"240-390":35,"240-391":60,"240-392":19,"240-393":11,"240-395":43,"240-398":60,"241-242":28,"241-243":36,"241-244":35,"241-245":79,"241-347":21,"241-348":22,"241-349":31,"241-351":49,"241-355":58,"241-358":81,"241-364":21,"241-368":16,"241-369":11,"241-371":19,"241-374":74,"241-387":9,"241-388":40,"241-389":35,"241-390":43,"241-391":71,"241-392":9,"241-393":26,"241-395":50,"241-398":57,"242-243":52,"242-244":52,"242-245":52,"242-347":18,"242-348":29,"242-349":48,"242-351":46,"242-355":86,"242-358":54,"242-364":14,"242-368":13,"242-369":25,"242-371":10,"242-374":71,"242-387":35,"242-388":56,"242-389":61,"242-390":30,"242-391":58,"242-392":28,"242-393":2,"242-395":48,"242-398":60,"243-244":0,"243-245":102,"243-347":35,"243-348":58,"243-349":5,"243-351":85,"243-355":56,"243-358":104,"243-364":53,"243-368":41,"243-369":47,"243-371":49,"243-374":110,"243-387":38,"243-388":4,"243-389":55,"243-390":53,"243-391":60,"243-392":44,"243-393":51,"243-395":32,"243-398":92,"244-245":101,"244-347":34,"244-348":58,"244-349":4,"244-351":85,"244-355":56,"244-358":104,"244-364":53,"244-368":40,"244-369":47,"244-371":48,"244-374":110,"244-387":37,"244-388":4,"244-389":55,"244-390":52,"244-391":60,"244-392":44,"244-393":51,"244-395":32,"244-398":92,"245-347":68,"245-348":71,"245-349":98,"245-351":67,"245-355":136,"245-358":3,"245-364":59,"245-368":65,"245-369":73,"245-371":60,"245-374":78,"245-387":86,"245-388":105,"245-389":108,"245-390":56,"245-391":78,"245-392":77,"245-393":54,"245-395":86,"245-398":83,"347-348":35,"347-349":30,"347-351":59,"347-355":75,"347-358":70,"347-364":24,"347-368":10,"347-369":26,"347-371":18,"347-374":84,"347-387":29,"347-388":38,"347-389":56,"347-390":28,"347-391":51,"347-392":27,"347-393":17,"347-395":33,"347-398":70,"348-349":54,"348-351":27,"348-355":69,"348-358":73,"348-364":16,"348-368":26,"348-369":11,"348-371":20,"348-374":52,"348-387":23,"348-388":62,"348-389":37,"348-390":58,"348-391":85,"348-392":14,"348-393":28,"348-395":68,"348-398":35,"349-351":80,"349-355":56,"349-358":100,"349-364":49,"349-368":36,"349-369":42,"349-371":44,"349-374":105,"349-387":33,"349-388":9,"349-389":53,"349-390":50,"349-391":59,"349-392":40,"349-393":46,"349-395":32,"349-398":88,"351-355":90,"351-358":69,"351-364":35,"351-368":49,"351-369":38,"351-371":41,"351-374":25,"351-387":49,"351-388":89,"351-389":55,"351-390":76,"351-391":105,"351-392":41,"351-393":46,"351-395":92,"351-398":16,"355-358":139,"355-364":77,"355-368":74,"355-369":64,"355-371":77,"355-374":108,"355-387":51,"355-388":57,"355-389":35,"355-390":101,"355-391":115,"355-392":60,"355-393":84,"355-395":88,"355-398":87,"358-364":62,"358-368":67,"358-369":75,"358-371":63,"358-374":80,"358-387":88,"358-388":108,"358-389":110,"358-390":58,"358-391":80,"358-392":79,"358-393":56,"358-395":88,"358-398":85,"364-368":14,"364-369":14,"364-371":6,"364-374":61,"364-387":27,"364-388":57,"364-389":49,"364-390":43,"364-391":71,"364-392":17,"364-393":12,"364-395":57,"364-398":48,"368-369":18,"368-371":9,"368-374":75,"368-387":24,"368-388":45,"368-389":51,"368-390":34,"368-391":59,"368-392":19,"368-393":11,"368-395":43,"368-398":61,"369-371":15,"369-374":63,"369-387":14,"369-388":51,"369-389":36,"369-390":51,"369-391":77,"369-392":4,"369-393":23,"369-395":58,"369-398":46,"371-374":66,"371-387":26,"371-388":53,"371-389":50,"371-390":39,"371-391":66,"371-392":18,"371-393":9,"371-395":51,"371-398":53,"374-387":74,"374-388":114,"374-389":74,"374-390":99,"374-391":128,"374-392":65,"374-393":70,"374-395":117,"374-398":22,"387-388":41,"387-389":27,"387-390":57,"387-391":79,"387-392":10,"387-393":34,"387-395":56,"387-398":55,"388-389":58,"388-390":55,"388-391":61,"388-392":48,"388-393":55,"388-395":33,"388-398":96,"389-390":84,"389-391":105,"389-392":33,"389-393":59,"389-395":81,"389-398":52,"390-391":29,"390-392":53,"390-393":31,"390-395":30,"390-398":90,"391-392":78,"391-393":59,"391-395":28,"391-398":119,"392-393":26,"392-395":58,"392-398":48,"393-395":47,"393-398":59,"395-398":103},
+"68":{"4-59":42,"4-116":23,"4-190":59,"4-326":3,"4-327":3,"4-328":57,"4-329":29,"4-330":29,"4-331":41,"4-332":26,"4-333":48,"4-334":23,"4-335":23,"4-336":38,"4-337":35,"4-338":16,"4-339":56,"4-340":63,"4-341":44,"4-342":72,"4-343":33,"4-360":17,"4-361":37,"4-394":95,"59-116":32,"59-190":57,"59-326":40,"59-327":45,"59-328":18,"59-329":48,"59-330":26,"59-331":2,"59-332":19,"59-333":19,"59-334":31,"59-335":33,"59-336":7,"59-337":29,"59-338":27,"59-339":53,"59-340":62,"59-341":35,"59-342":41,"59-343":62,"59-360":34,"59-361":70,"59-394":54,"116-190":38,"116-326":20,"116-327":26,"116-328":41,"116-329":16,"116-330":35,"116-331":30,"116-332":27,"116-333":29,"116-334":1,"116-335":1,"116-336":26,"116-337":13,"116-338":13,"116-339":34,"116-340":43,"116-341":51,"116-342":51,"116-343":31,"116-360":30,"116-361":39,"116-394":81,"190-326":57,"190-327":62,"190-328":53,"190-329":33,"190-330":72,"190-331":56,"190-332":62,"190-333":41,"190-334":39,"190-335":38,"190-336":51,"190-337":31,"190-338":51,"190-339":4,"190-340":4,"190-341":87,"190-342":43,"190-343":43,"190-360":68,"190-361":51,"190-394":88,"326-327":6,"326-328":54,"326-329":28,"326-330":28,"326-331":38,"326-332":24,"326-333":45,"326-334":21,"326-335":20,"326-336":36,"326-337":33,"326-338":14,"326-339":54,"326-340":61,"326-341":43,"326-342":69,"326-343":33,"326-360":16,"326-361":38,"326-394":92,"327-328":60,"327-329":30,"327-330":30,"327-331":43,"327-332":28,"327-333":51,"327-334":26,"327-335":25,"327-336":41,"327-337":38,"327-338":19,"327-339":58,"327-340":65,"327-341":45,"327-342":75,"327-343":33,"327-360":18,"327-361":36,"327-394":98,"328-329":54,"328-330":44,"328-331":19,"328-332":37,"328-333":13,"328-334":39,"328-335":42,"328-336":19,"328-337":32,"328-338":41,"328-339":49,"328-340":56,"328-341":52,"328-342":24,"328-343":70,"328-360":51,"328-361":79,"328-394":43,"329-330":50,"329-331":46,"329-332":42,"329-333":42,"329-334":18,"329-335":15,"329-336":42,"329-337":23,"329-338":27,"329-339":30,"329-340":36,"329-341":66,"329-342":59,"329-343":16,"329-360":42,"329-361":25,"329-394":95,"330-331":26,"330-332":10,"330-333":42,"330-334":35,"330-335":36,"330-336":27,"330-337":42,"330-338":23,"330-339":68,"330-340":76,"330-341":16,"330-342":66,"330-343":59,"330-360":13,"330-361":65,"330-394":76,"331-332":18,"331-333":18,"331-334":29,"331-335":31,"331-336":5,"331-337":27,"331-338":25,"331-339":52,"331-340":60,"331-341":35,"331-342":41,"331-343":61,"331-360":33,"331-361":68,"331-394":56,"332-333":33,"332-334":26,"332-335":28,"332-336":19,"332-337":32,"332-338":15,"332-339":58,"332-340":67,"332-341":25,"332-342":57,"332-343":53,"332-360":15,"332-361":60,"332-394":72,"333-334":28,"333-335":30,"333-336":15,"333-337":19,"333-338":32,"333-339":37,"333-340":45,"333-341":53,"333-342":25,"333-343":57,"333-360":46,"333-361":66,"333-394":55,"334-335":3,"334-336":24,"334-337":12,"334-338":12,"334-339":35,"334-340":43,"334-341":50,"334-342":50,"334-343":32,"334-360":29,"334-361":40,"334-394":80,"335-336":27,"335-337":14,"335-338":14,"335-339":34,"335-340":42,"335-341":52,"335-342":52,"335-343":29,"335-360":30,"335-361":38,"335-394":82,"336-337":22,"336-338":22,"336-339":47,"336-340":56,"336-341":38,"336-342":39,"336-343":56,"336-360":32,"336-361":64,"336-394":58,"337-338":22,"337-339":26,"337-340":35,"337-341":56,"337-342":38,"337-343":39,"337-360":39,"337-361":48,"337-394":73,"338-339":47,"338-340":55,"338-341":39,"338-342":56,"338-343":38,"338-360":17,"338-361":45,"338-394":80,"339-340":9,"339-341":83,"339-342":41,"339-343":41,"339-360":64,"339-361":50,"339-394":86,"340-341":91,"340-342":46,"340-343":46,"340-360":72,"340-361":53,"340-394":91,"341-342":75,"341-343":75,"341-360":27,"341-361":80,"341-394":75,"342-343":75,"342-360":70,"342-361":84,"342-394":48,"343-360":49,"343-361":10,"343-394":110,"360-361":53,"360-394":86,"361-394":119}
+}
+};
+// LOCATIONS:END
+const UNKNOWN_GM=999;   // a place with no known position is treated as far from everything
+
+// Keyed by display name, which is also what missions, routes and plans carry around.
+const PLACES=new Map(LOCATION_DATA.locations.map(([name,sys,orbit,body,aliases,quals])=>
+  [name,{name,sys,orbit,body,aliases,quals,system:LOCATION_DATA.systems[sys]}]));
+const ALIASES=new Map();                       // "arcl1", "wideforest", ... -> places
+PLACES.forEach(p=>p.aliases.forEach(a=>ALIASES.set(a,(ALIASES.get(a)||[]).concat(p))));
+
+function placeWords(s){ return foldName(s).text.split(" ").filter(Boolean); }
+// The longest run of whole words that spells a key of `map`, ignoring spaces, so that
+// "Port Tressler", "PortTressler" and "HUR-L1"/"hurl1" all match.
+function longestRun(words, map){
+  let best=null;
+  for(let i=0;i<words.length;i++){
+    let run="";
+    for(let j=i;j<words.length;j++){
+      run+=words[j];
+      if(map.has(run) && (!best || run.length>best.run.length)) best={run,i,j};
+    }
+  }
+  return best;
+}
+// A bare "L3" (ArcCorp unless a planet is named), or "L1 on Hurston" in either order.
+function bareLagrange(words){
+  const m=(" "+words.join(" ")+" ").match(/ l ?([1-5]) /);
+  if(!m) return [];
+  const planet=["arc","hur","cru","mic"].find(p=>words.some(w=>w.startsWith(p)));
+  if(!planet && words.some(w=>/^(pyro|nyx|monox|bloom|terminus)$/.test(w))) return [];
+  return ALIASES.get((planet||"arc")+"l"+m[1])||[];
+}
+// Which place does this text mean? -> {place}, {choices:[...]} when ambiguous, or {}.
+const resolved=new Map();
+function resolvePlace(text){
+  if(PLACES.has(text)) return {place:PLACES.get(text)};
+  if(resolved.has(text)) return resolved.get(text);
+  const words=placeWords(text);
+  const hit=longestRun(words, ALIASES);
+  let found=hit ? ALIASES.get(hit.run) : bareLagrange(words);
+  if(found.length>1){
+    // let a moon, planet or system named elsewhere in the text decide ("Jumptown on Yela")
+    const rest=hit ? words.slice(0,hit.i).concat(words.slice(hit.j+1)) : words;
+    const others=new Map();
+    rest.forEach((_,i)=>{ let run=""; for(let j=i;j<rest.length;j++){ run+=rest[j]; others.set(run,1); } });
+    const score=found.map(p=>p.quals.filter(q=>others.has(q)).length);
+    const top=Math.max(...score);
+    found=found.filter((_,i)=>score[i]===top);
+  }
+  const out=found.length===1 ? {place:found[0]} : found.length ? {choices:found} : {};
+  resolved.set(text,out);
+  return out;
+}
+// Map any station text to its canonical name; unknown text is kept as typed.
+function normalizeLoc(s){
+  const r=resolvePlace(s);
+  return r.place ? r.place.name : s.trim().replace(/\s+/g," ");
+}
+// For places that aren't listed: the planet or moon mentioned in the name, if any.
+function bodyOf(text){
+  const bodies=new Map(Object.entries(LOCATION_DATA.bodies));
+  const hit=longestRun(placeWords(text), bodies);
+  if(!hit) return null;
+  const [sys,orbit,body]=bodies.get(hit.run);
+  return {sys,orbit,body};
+}
+// Where a place is: {sys, orbit}, or null when there is no way to tell.
+const positions=new Map();
+function positionOf(k){
+  if(!positions.has(k)){
+    const r=resolvePlace(k);
+    const same=r.choices && r.choices.every(p=>p.sys===r.choices[0].sys && p.orbit===r.choices[0].orbit);
+    positions.set(k, r.place || (same ? r.choices[0] : null) || bodyOf(k));
+  }
+  return positions.get(k);
+}
+function orbitGm(sys,a,b){
+  if(a===b) return 0;
+  const gm=(LOCATION_DATA.distances[sys]||{})[a<b ? a+"-"+b : b+"-"+a];
+  return gm===undefined ? null : gm;
+}
+// Cheapest way between two positions -> {gm, jumps}. Within a system that is the direct
+// distance; otherwise it goes gateway to gateway, through a third system if that is better.
+function travel(A,B){
+  if(A.sys===B.sys){
+    const gm=orbitGm(A.sys,A.orbit,B.orbit);
+    return gm===null ? null : {gm,jumps:0};
+  }
+  const open=[{sys:A.sys, orbit:A.orbit, gm:0, jumps:0, cost:0}], done=new Set();
+  const offer=(sys,orbit,from,gm,jumps,arrived)=>{
+    if(gm===null) return;
+    const g=from.gm+gm, n=from.jumps+jumps;
+    open.push({sys,orbit,arrived,gm:g,jumps:n,cost:g+n*LOCATION_DATA.jumpCost});
+  };
+  while(open.length){
+    open.sort((a,b)=>a.cost-b.cost);
+    const at=open.shift(), id=at.sys+":"+at.orbit+(at.arrived?":end":"");
+    if(at.arrived) return {gm:at.gm,jumps:at.jumps};
+    if(done.has(id)) continue;
+    done.add(id);
+    if(at.sys===B.sys) offer(B.sys,B.orbit,at,orbitGm(B.sys,at.orbit,B.orbit),0,true);
+    LOCATION_DATA.jumps.forEach(([sys,gate,toSys,toGate])=>{
+      if(sys===at.sys) offer(toSys,toGate,at,orbitGm(sys,at.orbit,gate),1);
+    });
+  }
   return null;
 }
-function coordOf(k){ return GEO[k] || bodyOf(k); }
-function dist(a,b){
-  if(a===b) return 0;
-  const A=coordOf(a),B=coordOf(b);
-  if(!A||!B) return 999;                 // truly unknown station: treat as far
-  if(A.s===B.s) return eu(A.c,B.c);
-  if(A.s==="St"&&B.s==="Py") return eu(A.c,GATE.StPy)+JUMP+eu(GATE.PySt,B.c);
-  if(A.s==="Py"&&B.s==="St") return eu(A.c,GATE.PySt)+JUMP+eu(GATE.StPy,B.c);
-  return 999;
+const legs=new Map();
+function leg(a,b){
+  if(a===b) return {gm:0,jumps:0};
+  const id=a+"\n"+b;
+  if(!legs.has(id)){
+    const A=positionOf(a), B=positionOf(b);
+    legs.set(id, (A&&B&&travel(A,B)) || {gm:UNKNOWN_GM,jumps:0});
+  }
+  return legs.get(id);
 }
-function routeDistance(route){ let d=0; for(let i=0;i<route.length-1;i++) d+=dist(route[i],route[i+1]); return d; }
+// What the router minimises: distance, plus a charge per jump.
+function dist(a,b){ const l=leg(a,b); return l.gm+l.jumps*LOCATION_DATA.jumpCost; }
+function routeCost(route){ let d=0; for(let i=0;i<route.length-1;i++) d+=dist(route[i],route[i+1]); return d; }
+function routeSummary(route){
+  let gm=0, jumps=0;
+  for(let i=0;i<route.length-1;i++){ const l=leg(route[i],route[i+1]); gm+=l.gm; jumps+=l.jumps; }
+  return `~${Math.round(gm)} Gm`+(jumps?`, ${jumps} jump${jumps!==1?"s":""}`:"");
+}
 
 // Greedy pickup-delivery router: visit nearest needed stop; only make a dedicated
 // trip to a destination once ALL its cargo is aboard (deliver opportunistically otherwise).
@@ -430,16 +717,26 @@ function routeValid(route, items){
   }
   return true;
 }
-// 2-opt: reverse segments that shorten the route, keeping precedence valid.
+// Local search: reverse a segment (2-opt) or move one stop elsewhere, whenever that
+// shortens the route and keeps every pickup ahead of its delivery. The start stays put.
 function twoOpt(route, items){
-  let best=route.slice(), bestD=routeDistance(best), improved=true, guard=0;
+  let best=route.slice(), bestD=routeCost(best), improved=true, guard=0;
+  const consider=cand=>{
+    const d=routeCost(cand);
+    if(d+1e-9<bestD && routeValid(cand,items)){ best=cand; bestD=d; improved=true; }
+  };
   while(improved && guard++<300){
     improved=false;
     for(let i=1;i<best.length-1;i++){
       for(let j=i+1;j<best.length;j++){
-        const cand=best.slice(0,i).concat(best.slice(i,j+1).reverse(), best.slice(j+1));
-        const d=routeDistance(cand);
-        if(d+1e-9<bestD && routeValid(cand,items)){ best=cand; bestD=d; improved=true; }
+        consider(best.slice(0,i).concat(best.slice(i,j+1).reverse(), best.slice(j+1)));
+      }
+    }
+    for(let i=1;i<best.length;i++){
+      for(let j=1;j<best.length;j++){
+        if(i===j) continue;
+        const cand=best.slice(); cand.splice(j,0,...cand.splice(i,1));
+        consider(cand);
       }
     }
   }
@@ -454,7 +751,7 @@ function suggestRoute(){
     const start=normalizeLoc(document.getElementById("start").value.trim()||items[0].pickup);
     const route=dedupeConsec(twoOpt(greedyRoute(items, start), items));
     document.getElementById("route").value=route.join("\n");
-    out.innerHTML=`<div class="ok">Suggested a route of ${route.length} stops, ~${Math.round(routeDistance(route))} Gm. Review it, then press <b>Build plan</b>.</div>`;
+    out.innerHTML=`<div class="ok">Suggested a route of ${route.length} stops, ${routeSummary(route)}. Review it, then press <b>Build plan</b>.</div>`;
   }catch(e){ out.innerHTML=`<div class="err"><b>Couldn't suggest a route:</b><br>${e.message}</div>`; }
 }
 
@@ -465,82 +762,19 @@ function parseGrids(t){
   return g;
 }
 
-// Map any verbose station string to a canonical short key.
-// Named stations win first (most reliable); prefixed Lagrange points next; then a cleaned token.
-function normalizeLoc(s){
-  const x=" "+s.toLowerCase().replace(/[^a-z0-9]+/g," ")+" ";
-  const lag=x.match(/\bl ?([1-5])\b/);            // a bare Lagrange number, if present
-  // microTech Lagrange (named stations + prefix; must beat the bare L# rule)
-  if(/long forest/.test(x)) return "MICL2";
-  if(/shallow frontier/.test(x)) return "MICL1";
-  if(/\bmic\w*\b/.test(x) && lag) return "MICL"+lag[1];
-  // Hurston Lagrange
-  if(/\bhur\w*\b/.test(x) && lag) return "HURL"+lag[1];
-  // Crusader Lagrange
-  if(/ambitious dream/.test(x)) return "CRUL1";
-  if((/\bcru\b/.test(x)||/crusader/.test(x)) && lag && !/seraphim|orison/.test(x)) return "CRUL"+lag[1];
-  // named ArcCorp Lagrange stations
-  if(/modern express/.test(x)) return "L3";
-  if(/wide forest/.test(x)) return "L1";
-  if(/faint glen/.test(x)) return "L4";
-  if(/yellow core/.test(x)) return "L5";
-  if(/lively pathway/.test(x)) return "L2";
-  // named hubs
-  if(/baijini/.test(x)) return "Baijini";
-  if(/area ?18/.test(x)) return "Area18";
-  if(/everus/.test(x)) return "Everus";
-  if(/lorville|riker/.test(x)) return "Lorville";  // Riker Memorial Spaceport = Lorville
-  if(/seraphim/.test(x)) return "Seraphim";
-  if(/orison|august dunlow|dunlow/.test(x)) return "Orison";  // August Dunlow Spaceport = Orison, Crusader
-  if(/tressler/.test(x)) return "PortTressler";
-  if(/new ?babbage/.test(x)) return "NewBabbage";
-  // ── Pyro ── named stations & outposts → GEO Pyro nodes (data from the Discord bot's
-  // uex_terminal_distances). Must precede the ArcCorp bare-L# fallback below.
-  if(/checkmate/.test(x)) return "Pyro:MonoxL4";
-  if(/dudley/.test(x)) return "Pyro:PyroVIL4";
-  if(/endgame/.test(x)) return "Pyro:PyroVIL3";
-  if(/gaslight/.test(x)) return "Pyro:PyroVL2";
-  if(/megumi/.test(x)) return "Pyro:PyroVIL5";
-  if(/patch city/.test(x)) return "Pyro:BloomL3";
-  if(/rat s nest|ratsnest/.test(x)) return "Pyro:PyroVL5";
-  if(/rod s fuel|rods fuel/.test(x)) return "Pyro:PyroVL4";
-  if(/starlight/.test(x)) return "Pyro:BloomL1";
-  if(/orbituary/.test(x)) return "Pyro:Bloom";
-  if(/ruin station|\bruin\b/.test(x)) return "Pyro:Terminus";
-  // Pyro outposts & planet-named text → the planet node
-  if(/bueno ravine|prospect depot|shepherd s rest|golden riviera|\bbloom\b/.test(x)) return "Pyro:Bloom";
-  if(/canard view|last landings|scarper|watcher s depot|\bterminus\b/.test(x)) return "Pyro:Terminus";
-  if(/dinger|chawla|fallow field|sacren|pyro ?iv|pyro ?4/.test(x)) return "Pyro:PyroIV";
-  if(/gray gardens|rustville|pyro ?i\b|pyro ?1\b/.test(x)) return "Pyro:PyroI";
-  if(/jackson s swap|slowburn|sunset mesa|\bmonox\b/.test(x)) return "Pyro:Monox";
-  // ArcCorp Lagrange by code (arc-l3) or a bare L# (defaults to ArcCorp).
-  // Guard: never coerce Pyro text (e.g. "Pyro V Lagrange Point 2") to an ArcCorp L#.
-  if(!/\bpyro\b/.test(x)){
-    let m=x.match(/\barc\w*\b.*\bl ?([1-5])\b/) || lag;
-    if(m) return "L"+m[1];
-  }
-  return s.trim().replace(/\s+/g," ");
-}
-// Friendly labels for the internal node keys (mainly Pyro, whose keys are cryptic).
-const NODE_LABEL={
-  "Pyro:MonoxL4":"Checkmate","Pyro:PyroVIL4":"Dudley & Daughters","Pyro:PyroVIL3":"Endgame",
-  "Pyro:PyroVL2":"Gaslight","Pyro:PyroVIL5":"Megumi","Pyro:BloomL3":"Patch City",
-  "Pyro:PyroVL5":"Rat's Nest","Pyro:PyroVL4":"Rod's Fuel","Pyro:BloomL1":"Starlight",
-  "Pyro:Bloom":"Orbituary (Bloom)","Pyro:Terminus":"Ruin Station (Terminus)",
-  "Pyro:PyroI":"Pyro I","Pyro:PyroIV":"Pyro IV","Pyro:Monox":"Monox"
-};
-function displayName(k){ return NODE_LABEL[k] || k; }
+// Mission code prefix for a pickup: BP, L2, HL1, SER, PyCHEC, ...
+const SHORT_CODES={"Baijini Point":"BP","Everus Harbor":"EV","Seraphim Station":"SER","Port Tressler":"PT"};
 function shortCode(loc){
   const n=normalizeLoc(loc);
-  if(/^L[1-5]$/.test(n)) return n;
-  if(n==="Baijini") return "BP";
-  if(n==="MICL2") return "ML2";
-  if(n==="CRUL1") return "CL1";
-  if(n==="Everus") return "EV";
-  if(n==="Seraphim") return "SER";
-  if(n==="PortTressler") return "PT";
-  if(n.startsWith("Pyro:")){ const k=n.slice(5).replace(/^Pyro/,"").replace(/[^A-Za-z0-9]/g,""); return "Py"+(k||n.slice(5)).slice(0,4).toUpperCase(); }
-  return n.replace(/[^A-Za-z0-9]/g,"").slice(0,3).toUpperCase();
+  if(SHORT_CODES[n]) return SHORT_CODES[n];
+  const lag=n.match(/^(ARC|HUR|CRU|MIC)-L([1-5])\b/);
+  if(lag) return {ARC:"L",HUR:"HL",CRU:"CL",MIC:"ML"}[lag[1]]+lag[2];
+  const plain=s=>s.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+  const numbered=n.match(/^(?:Shubin Mining Facility|ArcCorp Mining Area) (.+)$/);
+  if(numbered) return (n[0]==="A"?"A":"")+plain(numbered[1]);
+  const bare=plain(n.replace(/^(HDMS-|PYAM-[A-Z]+-|Rayari |People's Service Station |The )/,""));
+  const place=PLACES.get(n);
+  return place && place.system==="Pyro" ? "Py"+bare.slice(0,4) : bare.slice(0,3);
 }
 
 function parseMissions(t){
@@ -557,8 +791,10 @@ function parseMissions(t){
       if(!cur) cur={label:"Mission", items:[], pickups:[]};
       const body=m[1];
       const commodityHint=(body.match(/\(([^,)]+),/)||[])[1];
-      const firstStation=body.split(/\s+and\s+|,|\(/i)[0].trim();
-      const st=normalizeLoc(firstStation);
+      // first station only; commas inside "(Waste, 5 SCU total)" don't separate stations
+      const first=body.split(/\s+and\s+|,(?![^()]*\))/i)[0].replace(/\([^()]*,[^()]*\)/g,"").trim();
+      const known=resolvePlace(first);
+      const st=known.place||known.choices ? normalizeLoc(first) : normalizeLoc(first.split("(")[0]);
       cur.pickups.push({station:st, commodity:commodityHint?commodityHint.trim().toLowerCase():null});
       cur._curPickup=st;                                        // nearest-preceding pickup context
       if(!commodityHint && !cur.defaultPickup) cur.defaultPickup=st;  // mission origin = first plain pickup
@@ -713,18 +949,18 @@ function simulate(grids, route, workItems){
   return {cap, names, peak, over, errors, stops};
 }
 
-// Sanity-check the PARSED missions before planning: a location that didn't resolve to a
-// known station (normalizeLoc returned a raw string not in GEO) gets distance 999 and
-// routes badly, and usually means a typo or an as-yet-unaliased station name. Non-fatal —
-// we warn rather than block, since the plan's hard checks still hold for known stations.
+// Sanity-check the PARSED missions before planning: flag names that matched no listed
+// place, or more than one. Non-fatal, since the plan's hard checks still hold either way.
 function checkParsing(items){
   const warns=[], seen=new Set();
   items.forEach(it=>{
     [["pickup",it.pickup],["destination",it.dest]].forEach(([role,loc])=>{
-      if(!coordOf(loc)){
-        const key=role+"|"+loc;
-        if(!seen.has(key)){ seen.add(key); warns.push(`Unrecognized ${role} "${loc}" (${it.mission} ${it.commodity}) — distances and routing for it are guesses. Check the spelling, or it may be a station not yet known to the planner.`); }
-      }
+      if(PLACES.has(loc) || seen.has(role+"|"+loc)) return;
+      seen.add(role+"|"+loc);
+      const what=`${role} "${loc}" (${it.mission} ${it.commodity})`, {choices}=resolvePlace(loc);
+      if(choices) warns.push(`The ${what} could be ${choices.map(p=>p.name).join(" or ")} — use the full name.`);
+      else if(positionOf(loc)) warns.push(`Unlisted ${what} — distances to it are estimated from ${positionOf(loc).body}.`);
+      else warns.push(`Unrecognized ${what} — distances and routing for it are guesses. Check the spelling, or it may be a station not yet known to the planner.`);
     });
   });
   return warns;
@@ -843,8 +1079,8 @@ function tripInner(ctx){
   let html=ctx.heading?`<h2>${ctx.heading}</h2>`:"";
   if(sim.errors.length) html+=`<div class="err"><b>${sim.errors.length} problem(s) — do not fly this:</b><br>`+sim.errors.map(e=>"• "+e).join("<br>")+`</div>`;
   else html+=`<div class="ok"><b>All checks passed.</b> ${stacks.length} cargo piece(s), each loaded once, delivered to the right station, no grid over capacity.</div>`;
-  html+=`<div class="panel"><b>Summary</b> &middot; total cargo ${total} SCU of ${shipCap} ship capacity &middot; route ~${Math.round(routeDistance(route))} Gm<br>`;
-  html+=`<span style="font-size:13px;color:var(--text-dim)">Per destination: `+Object.entries(dt).sort().map(([k,v])=>`${displayName(k)} ${v}`).join(" · ")+`</span><br>`;
+  html+=`<div class="panel"><b>Summary</b> &middot; total cargo ${total} SCU of ${shipCap} ship capacity &middot; route ${routeSummary(route)}<br>`;
+  html+=`<span style="font-size:13px;color:var(--text-dim)">Per destination: `+Object.entries(dt).sort().map(([k,v])=>`${k} ${v}`).join(" · ")+`</span><br>`;
   html+=`<span style="font-size:13px;color:var(--text-dim)">Peak grid load: `+sim.names.map(n=>`${n} ${sim.peak[n]}/${sim.cap[n]}`).join(" · ")+`</span></div>`;
   html+=editorHTML(ctx, sim);
   html+=`<h3 style="font-size:14px;margin:10px 0 6px">Route</h3>`+stopsHTML(sim.stops, color);
@@ -856,7 +1092,7 @@ function chipHTML(ctx,it){
   const sel=ctx.sel===it._id;
   return `<span class="le-chip${sel?" sel":""}" draggable="true" style="background:${ctx.color[it.mission]}" `+
     `ondragstart="leDrag(event,'${ctx.eid}',${it._id})" onclick="event.stopPropagation();leSelect('${ctx.eid}',${it._id})" `+
-    `title="${it.mission} — on ${it.grid}">${it.commodity} ${it.scu}${it._splitLabel||""} → ${displayName(it.dest)} <b style="opacity:.7">▸${it.grid}</b></span>`;
+    `title="${it.mission} — on ${it.grid}">${it.commodity} ${it.scu}${it._splitLabel||""} → ${it.dest} <b style="opacity:.7">▸${it.grid}</b></span>`;
 }
 function editorHTML(ctx, sim){
   const {eid, stacks, color}=ctx;
@@ -876,7 +1112,7 @@ function editorHTML(ctx, sim){
   h+=`</div><div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12px">Grids</b>`+
      `<select onchange="leViewStop('${eid}',this.value)" style="width:auto;display:inline-block;font-size:12px;padding:4px 8px">`+
        `<option value="">Whole trip (peak load)</option>`+
-       sim.stops.map(st=>`<option value="${st.s}"${vs===st.s?" selected":""}>At stop ${st.s+1} — ${displayName(st.loc)}</option>`).join("")+
+       sim.stops.map(st=>`<option value="${st.s}"${vs===st.s?" selected":""}>At stop ${st.s+1} — ${st.loc}</option>`).join("")+
      `</select>`+
      (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red)">✗ ${sim.errors.length} problem(s)</span>`
                        :`<span class="pill clean">✓ layout valid</span>`)+
@@ -903,7 +1139,9 @@ function stopsHTML(stops, color){
     st.pulls.forEach(it=>{(grpPull[it.grid]=grpPull[it.grid]||[]).push(it);});
     st.loads.forEach(it=>{(grpLoad[it.grid]=grpLoad[it.grid]||[]).push(it);});
     if(!st.pulls.length && !st.loads.length && st.s!==0) return;
-    html+=`<div class="panel"><div class="stop-name">Stop ${st.s+1} — ${displayName(st.loc)}</div>`;
+    const jumped=st.s>0 && leg(stops[st.s-1].loc, st.loc).jumps>0, here=positionOf(st.loc);
+    html+=`<div class="panel"><div class="stop-name">Stop ${st.s+1} — ${st.loc}`+
+      (jumped&&here?` <span class="pill mixed">jump to ${LOCATION_DATA.systems[here.sys]}</span>`:"")+`</div>`;
     Object.keys(grpPull).sort().forEach(g=>{ html+=`<div class="action">Pull off <b>${g}</b>:</div><div class="flex-badges">`+merge(grpPull[g]).map(it=>badge(it,color)).join("")+`</div>`; });
     Object.keys(grpLoad).sort().forEach(g=>{ html+=`<div class="action">Load onto <b>${g}</b>:</div><div class="flex-badges">`+merge(grpLoad[g]).map(it=>badge(it,color)).join("")+`</div>`; });
     html+=`</div>`;
@@ -914,7 +1152,7 @@ function ledgerHTML(stacks, itemCount){
   return `<details class="panel"><summary>Delivery ledger (${stacks.length} grid placements${stacks.length!==itemCount?`, from ${itemCount} mission stacks`:""})</summary>`+
     `<table class="ledger"><tr><th>Mission</th><th>Commodity</th><th>SCU</th><th>Destination</th><th>Grid</th><th>Load</th><th>Pull</th></tr>`+
     stacks.slice().sort((a,b)=>a.pull_stop-b.pull_stop || a.grid.localeCompare(b.grid)).map(it=>
-      `<tr><td>${it.mission}</td><td>${it.commodity}${it._splitLabel||""}</td><td>${it.scu}</td><td>${displayName(it.dest)}</td><td>${it.grid}</td><td>Stop ${it.load_stop+1}</td><td>Stop ${it.pull_stop+1}</td></tr>`).join("")+
+      `<tr><td>${it.mission}</td><td>${it.commodity}${it._splitLabel||""}</td><td>${it.scu}</td><td>${it.dest}</td><td>${it.grid}</td><td>Stop ${it.load_stop+1}</td><td>Stop ${it.pull_stop+1}</td></tr>`).join("")+
     `</table></details>`;
 }
 
@@ -1294,25 +1532,13 @@ function initShipSearch(){
   syncShipSearch();
 }
 
-// One entry per point the planner has coordinates for, so new GEO entries appear
-// automatically. Names here (or NODE_LABEL) must normalizeLoc() back to the same key.
-const LOCATION_NAMES={
-  Baijini:"Baijini Point", Area18:"Area 18", L1:"ARC-L1 Wide Forest", L2:"ARC-L2 Lively Pathway",
-  L3:"ARC-L3 Modern Express", L4:"ARC-L4 Faint Glen", L5:"ARC-L5 Yellow Core",
-  Everus:"Everus Harbor", Seraphim:"Seraphim Station", CRUL1:"CRU-L1 Ambitious Dream",
-  PortTressler:"Port Tressler", NewBabbage:"New Babbage", MICL1:"MIC-L1 Shallow Frontier",
-  MICL2:"MIC-L2 Long Forest"
-};
-function locationName(k){
-  return LOCATION_NAMES[k] || NODE_LABEL[k] || k.replace(/^(HUR|CRU|MIC)L([1-5])$/,"$1-L$2");
-}
 // Every station field uses this: search the known locations, or type any other place.
 let locationItems=null, pickerCount=0;
 function attachLocationPicker(input,placeholder){
-  if(!locationItems) locationItems=Object.keys(GEO).map(k=>{
-    const name=locationName(k);
-    return {id:k, name, tag:GEO[k].s==="Py"?"Pyro":"Stanton", fold:foldName(name)};
-  }).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!locationItems) locationItems=[...PLACES.values()].map(p=>({
+    id:p.name, name:p.name, fold:foldName(p.name),
+    tag:[p.body, p.system].filter(b=>b && !p.name.includes(b)).join(" · ")
+  })).sort((a,b)=>a.name.localeCompare(b.name));
   input.placeholder=placeholder;
   createCombo({input, key:input.id||`loc${++pickerCount}`, items:locationItems, noun:"location",
     emptyText:"Not in the list. Your text will be used as typed.",
