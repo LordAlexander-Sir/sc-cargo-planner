@@ -80,10 +80,30 @@ whether from one contract or several, the planner helps you keep the loads apart
 
 The letters can only help if you load that way: take one letter at a time from the pickup.
 
+### Extra cargo for spare space
+
+Under each trip, **Find extra cargo** looks up live UEX prices for goods you could buy at
+one stop of your route and sell at a later one. Press **Add to route** on a suggestion and:
+
+- the buy and sell appear in the route order and on those two stops, with the grids to use
+  and about what you'll pay and get;
+- the cargo takes up space in the grid plan, shown **striped** on the drawing;
+- the run total under the contract payout adds the estimated profit.
+
+It only uses grids that have room, carry nothing for another destination, and hold no
+contract cargo of the same name for that whole stretch. Contract cargo stays where it was.
+After you add one, the other suggestions are worked out again around it, and none is
+offered at a stop you've marked done. **Remove** takes it off again. If a later change
+leaves no room, or the route no longer goes there, it stays listed with the reason.
+
+Prices are community-reported estimates, saved with the cargo at the moment you add it.
+Check them in game before you buy.
+
 ### Refreshing and closing the page
 
 Your haul is saved in your browser as you work: ship, module and grids, current location,
-missions, your stop order, cargo you moved between grids, and the stops you marked done.
+missions, your stop order, extra cargo you added, cargo you moved between grids, and the
+stops you marked done.
 Reload or reopen the page and it comes back at your next stop.
 
 - Cargo you placed yourself stays put when you add missions; the rest is arranged around
@@ -102,8 +122,8 @@ Reload or reopen the page and it comes back at your next stop.
 
 Press **Share** to get a link to the plan you built, optionally with your name on it.
 
-- Whoever opens it sees a read-only copy: route, cargo grids, stops and the ones already
-  done. Their own saved haul isn't touched.
+- Whoever opens it sees a read-only copy: route, cargo grids, extra cargo, stops and the
+  ones already done. Their own saved haul isn't touched.
 - **Copy into my planner** turns it into their haul so they can change it.
 - The plan travels inside the link (after `#plan=`), so there's no server and that part is
   never sent to GitHub. Anyone with the link can read it.
@@ -119,8 +139,9 @@ Press **Share** to get a link to the plan you built, optionally with your name o
 Press **Finish haul** (above or below the plan) when you're done flying:
 
 - Untick any mission you failed or abandoned, and check the rewards (`67k`).
-- Optionally add the time taken and your profit from extra cargo. The time is filled in
-  from when you started entering the haul, unless that was over 12 hours ago.
+- Optionally add the time taken and your profit from extra cargo. If you added extra cargo
+  to the route, the profit starts at the estimate: change it to what you really made. The
+  time is filled in from when you started entering the haul, unless that was over 12 hours ago.
 - **Save to history** records it and clears the haul. **Undo** brings both back.
 
 **Haul history**, at the bottom of the page, shows:

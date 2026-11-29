@@ -12,7 +12,7 @@ or open an issue or PR if you want to pick one up.
 | Haul history (step 2) | ✅ **Built**, without the crew split |
 | Past hauls suggested from game logs | ✅ **Built**, as a helper you check before saving |
 | Share a plan by link, read-only view (step 3) | ✅ **Built**, without the crew split |
-| Extra cargo for spare space, along the route ("Find extra cargo") | ✅ **Built** |
+| Extra cargo for spare space, along the route ("Find extra cargo", "Add to route") | ✅ **Built** |
 | History on more than one device | ⬜ Not built. Where to keep it is undecided |
 | Crew split | ⬜ Not built |
 | Live Jobs that update for your crew (step 4) | ⬜ Not built. Bot or free service still undecided |
@@ -97,17 +97,23 @@ when that costs little distance.
 
 ## Extra cargo for spare space
 
-The **Find extra cargo** button under each trip.
+The **Find extra cargo** button under each trip. Details are in the
+[README](README.md#extra-cargo-for-spare-space).
 
 - Looks up live UEX prices for goods to buy at one stop and sell at a later stop of the
   **same route**.
-- Only uses grids that have room, and carry nothing for another destination, for that
-  whole stretch.
+- Only uses grids that have room, carry nothing for another destination, and hold no
+  contract cargo of the same name, for that whole stretch.
 - Shows up to five options, ranked by estimated profit and marked down for old price scans
   and thin stock or demand. Illegal cargo is hidden unless you ask for it.
-- It never changes the plan, and isn't shown in a shared view.
+- **Add to route** puts a suggestion into the stops, grid plan and run total, and
+  **Remove** takes it off. It's saved and shared with the haul. A shared view lists what
+  was added, read-only.
 - It does **not** suggest stops off your route (see
   [Trade detours](#trade-detours-off-the-route)).
+
+**Possible next steps:** choosing a smaller quantity than offered (for your budget);
+showing a total for several suggestions before adding them.
 
 ---
 
