@@ -13,6 +13,18 @@ Writes, between the LAYOUTS:START / LAYOUTS:END markers and keyed by the names i
     const LAYOUTS={"Gatac Railen":[64,64,128,128,128,128], ...};
     const LAYOUTS_SCC=[...];      // the ships whose grids came from sc-cargo.space
 
+Also writes, between SPOTS:START / SPOTS:END, where each grid sits seen from above, for the
+planner's drawing:
+
+    const GRID_SPOTS={"Gatac Railen":[[64,0,0,2,8],[128,4,0,4,8],...], ...};
+    const SPOTS_CHECKED=[...];   // ships whose front and back someone has confirmed
+
+Each box is [SCU, from the left, from the front, width, length] in SCU units, with a trailing 1
+for a grid stacked on another. Positions come from sc-cargo.space and are used only where its
+grid sizes equal ours box for box. In scripts/grid_overrides.json, "turn" lists ships its files
+draw back to front, "spots" places a loadout by hand (modular ships: "Ship: Module"), and
+"checked" lists the ships whose direction is confirmed.
+
 Picking a ship with a layout fills in its real grids instead of splitting the capacity
 evenly. Run refresh_ships.py first, so the names line up.
 
@@ -39,6 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
 OVERRIDES = Path(__file__).resolve().parent / "grid_overrides.json"
 START, END = "// LAYOUTS:START", "// LAYOUTS:END"
+SPOT_START, SPOT_END = "// SPOTS:START", "// SPOTS:END"
 MAKERS = {"consolidated outland": "C.O."}   # sc-cargo.space manufacturer spelling -> UEX's
 MIN_MATCHED = 50          # fewer matches than this means a bad or unexpected download
 MIN_KEPT = 0.8            # refuse to replace the layouts with less than 80% as many
@@ -118,6 +131,92 @@ def scc_vehicles(files, aliases):
             bases = [v.get("name", "")] + list(v.get("alternativeNames", []))
             out.append(([f"{m} {b}" for m in makers for b in bases] + bases, caps, aliases.get(stem)))
     return out
+
+
+def scc_boxes(vehicle):
+    """[[scu, x, z, width, length]] for one grid file, seen from above (a trailing 1 marks a grid
+    stacked on another), or None if the boxes can't be shown without covering each other."""
+    boxes = []                                     # [level, scu, x, z, width, length]
+    for group in (vehicle.get("official") or {}).get("groups", []):
+        for g in group.get("grids", []):
+            scu = int(g["width"]) * int(g["height"]) * int(g["length"])
+            if not g.get("unsecured") and scu > 0:
+                boxes.append([g.get("y", 0), scu, group.get("x", 0) + g.get("x", 0),
+                              group.get("z", 0) + g.get("z", 0), int(g["width"]), int(g["length"])])
+    def overlap(a, b):
+        return a[2] < b[2] + b[4] and b[2] < a[2] + a[4] and a[3] < b[3] + b[5] and b[3] < a[3] + a[5]
+    upper = []
+    for top in sorted((b for b in boxes if b[0] > 0), key=lambda b: b[0]):
+        under = [b for b in boxes if b is not top and b[0] < top[0] and overlap(top, b)]
+        if not under:
+            continue
+        if len(under) > 1:
+            return None
+        low = under[0]                             # share the lower grid's floor, half each
+        half = low[5] / 2
+        front = top[3] + top[5] / 2 <= low[3] + half
+        top[2], top[4], top[5] = low[2], low[4], half
+        top[3] = low[3] if front else low[3] + half
+        low[3], low[5] = low[3] + half if front else low[3], half
+        upper.append(top)
+    if any(overlap(a, b) for i, a in enumerate(boxes) for b in boxes[i + 1:]):
+        return None
+    return [b[1:] + ([1] if any(b is u for u in upper) else []) for b in boxes]
+
+
+def tidy(boxes, turn=False):
+    """Start the boxes at 0,0, turn them front to back if asked, and list them front to back,
+    left to right — the order the planner gives grids of one size their places in."""
+    left, front = min(b[1] for b in boxes), min(b[2] for b in boxes)
+    wide = max(b[1] + b[3] for b in boxes) - left
+    deep = max(b[2] + b[4] for b in boxes) - front
+    out = []
+    for scu, x, z, w, l, *up in boxes:
+        x, z = x - left, z - front
+        if turn:
+            x, z = wide - x - w, deep - z - l
+        out.append([scu, *(int(v) if v == int(v) else v for v in (x, z, w, l)), *up])
+    return sorted(out, key=lambda b: (b[2], b[1]))
+
+
+def build_spots(scc_files, layouts, modular, ships, overrides, old, notes):
+    """{ship or "ship: module": boxes} for every loadout whose positions are known."""
+    wanted = dict(layouts)
+    for ship, m in modular.items():
+        for mod, grids in m.get("modules", {}).items():
+            wanted[f"{ship}: {mod}"] = [g[1] for g in m.get("base", []) + grids]
+    def fits(name, boxes):
+        return name in wanted and sorted(b[0] for b in boxes) == sorted(wanted[name])
+    if scc_files:
+        vehicles, files = [], {}
+        for stem, v in sorted(scc_files.items()):
+            for names, caps, alias in scc_vehicles({stem: v}, overrides.get("aliases", {})):
+                vehicles.append((names, caps, alias))
+                files[id(caps)] = v
+        spots = {}
+        for ship, caps in match(vehicles, ships, [], "positions").items():
+            boxes = scc_boxes(files[id(caps)])
+            if boxes and fits(ship, boxes):
+                spots[ship] = tidy(boxes, ship in overrides.get("turn", []))
+    else:                                          # keep what we had, where it still fits
+        spots = {n: b for n, b in old.items() if fits(n, b)}
+    for name, boxes in overrides.get("spots", {}).items():
+        if fits(name, boxes):
+            spots[name] = tidy(boxes)
+        else:
+            notes.append(f"positions for {name}: sizes differ from its grids (not used)")
+            spots.pop(name, None)
+    return dict(sorted(spots.items()))
+
+
+def render_spots(spots, checked):
+    body = ",\n".join(f"{json.dumps(n, ensure_ascii=False)}:{json.dumps(b, separators=(',', ':'))}"
+                      for n, b in spots.items())
+    return ("// where each grid sits, seen from above: [SCU, from left, from front, width, length, stacked]\n"
+            "// positions from sc-cargo.space (MIT), see THIRD_PARTY_NOTICES.md\n"
+            "const GRID_SPOTS={\n" + body + "\n};\n"
+            "// ships whose front and back have been confirmed\n"
+            "const SPOTS_CHECKED=" + json.dumps([c for c in checked if c in spots], ensure_ascii=False) + ";")
 
 
 # ---- Matching ----
@@ -290,6 +389,13 @@ def main():
         text = INDEX.read_text(encoding="utf-8")
         if text.count(START) != 1 or text.count(END) != 1:
             raise RefreshError(f"index.html needs one {START} and one {END} marker")
+        if text.count(SPOT_START) != 1 or text.count(SPOT_END) != 1:
+            raise RefreshError(f"index.html needs one {SPOT_START} and one {SPOT_END} marker")
+        spot_re = re.escape(SPOT_START) + r".*?" + re.escape(SPOT_END)
+        old_spots_m = re.search(r"const GRID_SPOTS=(\{.*?\});", re.search(spot_re, text, re.S)[0], re.S)
+        if not old_spots_m:
+            raise RefreshError("couldn't read GRID_SPOTS already in index.html")
+        old_spots = json.loads(old_spots_m[1])
         found = re.search(re.escape(START) + r".*?" + re.escape(END), text, re.S)
         old_m = re.search(r"const LAYOUTS=(\{.*?\});", found[0], re.S)
         ships_m = re.search(r"const SHIPS=(\[.*?\]);", text, re.S)
@@ -313,6 +419,7 @@ def main():
         if wiki_rows:
             ship_ov["modular"] = wiki_modular(wiki_rows, ship_ov, overrides.get("modular", {}), notes)
         check_modular(ship_ov.get("modular", {}))     # refuse a layout the page would misread
+        spots = build_spots(scc_files, layouts, ship_ov.get("modular", {}), ships, overrides, old_spots, notes)
         if len(layouts) < MIN_MATCHED:
             raise RefreshError(f"only {len(layouts)} ships matched a grid layout")
         if len(layouts) < len(old) * MIN_KEPT and not args.allow_shrink:
@@ -323,6 +430,8 @@ def main():
         return 2
 
     new = text[:found.start()] + f"{START}\n{render(layouts, from_scc)}\n{END}" + text[found.end():]
+    spot_block = f"{SPOT_START}\n{render_spots(spots, overrides.get('checked', []))}\n{SPOT_END}"
+    new = re.sub(spot_re, lambda _: spot_block, new, count=1, flags=re.S)
     mod_re = re.escape(MOD_START) + r".*?" + re.escape(MOD_END)
     if re.search(mod_re, new, re.S):
         mod_block = f"{MOD_START}\n{render_modular(ship_ov.get('modular', {}))}\n{MOD_END}"
@@ -342,7 +451,8 @@ def main():
         if changed:
             print(f"{label}: " + ", ".join(sorted(changed, key=str.casefold)))
     print(f"{len(layouts)} of {len(ships)} ships have a grid layout "
-          f"({len(layouts) - len(from_scc)} wiki, {len(from_scc)} sc-cargo.space).", end=" ")
+          f"({len(layouts) - len(from_scc)} wiki, {len(from_scc)} sc-cargo.space); "
+          f"{len(spots)} loadouts have grid positions.", end=" ")
     if args.check:
         print("CHANGED" if new != text or ov_changed else "up to date")
         return 1 if new != text or ov_changed else 0

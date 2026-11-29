@@ -30,8 +30,9 @@ jobs:
       - name: Refresh locations from UEX
         if: success() || failure()
         run: python scripts/refresh_locations.py
-      # Wiki first (game files), sc-cargo.space for ships the wiki lacks. Also refreshes the
-      # modular ships' grids (RSI Galaxy) in scripts/ship_overrides.json.
+      # Wiki first (game files), sc-cargo.space for ships the wiki lacks, and for where each
+      # grid sits. Also refreshes the modular ships' grids (RSI Galaxy) in
+      # scripts/ship_overrides.json.
       - name: Refresh cargo grid layouts from the Star Citizen Wiki
         if: success() || failure()
         run: python scripts/refresh_grids.py

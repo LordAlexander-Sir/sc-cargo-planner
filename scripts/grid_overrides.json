@@ -11,6 +11,13 @@
     "shiv": "Grey's Market Shiv"
   },
   "skip": [],
+  "_positions_comment": "Grid positions for the planner's drawing. 'turn': ships whose sc-cargo.space file draws them back to front. 'checked': loadouts whose front and back are confirmed (in game, or by labels in the grid file). 'spots': positions placed by hand, as [SCU, from left, from front, width, length]; used only while the sizes match the loadout's grids.",
+  "turn": [],
+  "checked": ["MISC Fortune", "MISC Starlancer MAX", "MISC Starlancer TAC", "RSI Galaxy: Cargo"],
+  "spots": {
+    "RSI Galaxy: Cargo": [[256, 0, 0, 4, 16], [256, 14, 0, 4, 16], [144, 6, 4, 6, 12], [32, 2, 20, 2, 4], [32, 14, 20, 2, 4]],
+    "RSI Galaxy: Medical": [[4, 12, 0, 2, 1], [32, 0, 4, 2, 4], [32, 12, 4, 2, 4]]
+  },
   "_modular_comment": "Modular ships whose grid sizes refresh_grids.py takes from the wiki. 'base' is a regex for the hull's wiki vehicle class_name. Each module is either a regex for a wiki vehicle that includes the hull's grids (its own grids = that entry minus the hull's), or {\"items\": {label: wiki item class_name}} for module items whose grids are added on top of the hull. Sizes are written into ship_overrides.json 'modular' (grid names there are kept).",
   "modular": {
     "Aegis Retaliator": {

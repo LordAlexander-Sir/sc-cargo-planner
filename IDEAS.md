@@ -16,7 +16,7 @@ or open an issue or PR if you want to pick one up.
 | History on more than one device | ⬜ Not built. Where to keep it is undecided |
 | Crew split | ⬜ Not built |
 | Live Jobs that update for your crew (step 4) | ⬜ Not built. Bot or free service still undecided |
-| Top-down grid map | ⬜ Not built |
+| Top-down grid map | ✅ **Built**, with real positions where known |
 | Trade detours off the route | ⬜ Not built |
 
 ---
@@ -68,6 +68,21 @@ Details are in the [README](README.md#sharing-a-plan).
 - It opens as a read-only snapshot: route, grids, stop view and stops already done.
 - **Copy into my planner** turns it into the viewer's own haul to edit.
 - Not included: each person's cut (see [Crew split](#crew-split)).
+
+## Top-down grid map
+
+Details are in the [README](README.md#the-grid-drawing).
+
+- A drawing of each trip's hold beside the grid cards, with a stop view that colours what's
+  aboard by contract and outlines what's loaded and unloaded.
+- Real grid positions (from sc-cargo.space) for ships whose grid sizes match box for box;
+  a schematic for split zones, custom ships and the rest.
+- Possible next steps, not built: confirm front and back ship by ship (**Turn around**
+  covers it meanwhile), and positions for ships whose grid files differ from our sizes
+  (Idris-P, Ironclad, Hull A and C, Vulture, Syulen, Retaliator) or are missing (A2
+  Hercules, 600i Executive, Aurora Mk I SE).
+- Not built either: using the largest box size each grid accepts, which the Star Citizen
+  Wiki lists and the refresh currently ignores.
 
 ## Extra cargo for spare space
 
@@ -209,62 +224,6 @@ because step 4 would use the same place.
 
 A split on the haul (names and shares) would let the shared view show each person's cut,
 and let haul history (built) and live Jobs record your share.
-
-## Top-down grid map (schematic)
-
-**Status:** not built. We prefer the simple schematic over true positions.
-
-**Already there today, which this builds on:** real grid sizes are filled in per ship,
-grids and zones can be renamed (so `Front-L` instead of `G1` works now), and the plan shows
-each grid's load with a stop selector. There is no drawing.
-
-**Why:** so players can remember how they broke their cargo space down. If you split a
-single big grid into zones (say an Ironclad into 6), the planner only knows the names and
-sizes. A picture makes it easy to agree with your crew which zone is which.
-
-**What it would show**
-
-- One top-down drawing next to the grid list, with **FRONT** at the top, **BACK** at the
-  bottom, and **LEFT** and **RIGHT** on the sides.
-- Each grid or zone as a rectangle labelled with its identifier (`G1`, `G2`, ...) and SCU.
-- It updates as you change the grid count or sizes, and prints with the plan.
-
-```
-              FRONT
-     ┌───────────┬───────────┐
-     │    G1     │    G2     │
-L    │  367 SCU  │  367 SCU  │    R
-E    ├───────────┼───────────┤    I
-F    │    G3     │    G4     │    G
-T    │  367 SCU  │  367 SCU  │    H
-     ├───────────┼───────────┤    T
-     │    G5     │    G6     │
-     │  366 SCU  │  366 SCU  │
-     └───────────┴───────────┘
-              BACK
-```
-
-**How the layout would be worked out**
-
-- **Even zones of one grid:** a tidy pattern of left/right columns and front/middle/back
-  rows (2 × 3 for six zones). Odd counts get one row with a different number of zones.
-- **Uneven zones:** a bigger zone gets a bigger share of the floor, so the picture
-  matches the numbers.
-- **Ships with several real grids** (Railen, Caterpillar...): each real grid is a box
-  sized by its SCU, arranged neatly. This is a schematic, not the ship's true layout.
-- Floor area only. Box stacking height isn't shown.
-- Zones are a shared crew convention; the game itself doesn't know about them.
-
-**Possible extras (later, if useful)**
-
-- In the stop view, colour each zone by destination at the selected stop and outline
-  what gets unloaded there.
-- True grid positions: sc-cargo.space's grid files include where each grid sits in the
-  ship (x/z per group). That could draw the real layout, but orientation would need
-  checking ship by ship. The Star Citizen Wiki has grid sizes but no positions.
-
-**Rough effort:** schematic about half a day; stop-view colouring a few hours more;
-true positions about another day.
 
 ## Trade detours off the route
 
