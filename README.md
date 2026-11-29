@@ -20,9 +20,23 @@ every plan is checked against hard rules and won't render if anything is wrong.
 Open the hosted page (GitHub Pages) or download `index.html` and open it in any browser.
 
 1. Enter your ship's grids (`name = capacity`, one per line).
-2. Pick your current location (search the list, or type any other place). The route order is optional.
+2. Pick your current location (search the list, or type any other place). The route starts there.
 3. Paste your missions in the format shown.
 4. Press **Build plan**.
+
+### Changing the route
+
+The plan has a **Route order** list for each trip:
+
+- Move a stop with the arrows, or drag it. A move that would deliver cargo before picking it
+  up isn't allowed, and the list says why.
+- **Add stop** puts an extra visit (fuel, repairs, somewhere to finish) where it adds the
+  least distance. Remove it with ✕.
+- Each stop shows what you load and unload and how much is aboard. The route's distance is
+  compared with the automatic order. If an order can't be arranged on your grids, the plan
+  says so and the list stays editable.
+- Your order is kept when you add missions and press **Build plan** again; new stops are
+  slotted in. It lasts until you reload the page or press **Back to auto**.
 
 ### Mission format
 
@@ -162,6 +176,5 @@ grids to go around.
 
 - Screenshots of contract screens can't be read here (no OCR). Import your log, type the
   missions, or have any AI transcribe screenshots into the format above and paste that in.
-- Press **Preview auto route** to see the visit order worked out from UEX's in-game
-  distances, including jumps between systems. You can still edit the route by hand; the
-  planner guarantees the cargo is correct for whatever order you use.
+- The stop order is worked out from UEX's in-game distances, including jumps between
+  systems. To change it, use the **Route order** list in the finished plan.
