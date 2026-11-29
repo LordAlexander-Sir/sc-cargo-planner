@@ -3,6 +3,109 @@
 Feature ideas that are being discussed but **not built yet**. Nothing here is decided;
 add your thoughts, or open an issue or PR if you want to pick one up.
 
+## Keeping a haul, haul history, and sharing with your crew
+
+**Status:** discussed, not started. One plan, built in four steps; each step is useful on
+its own and reuses the one before it.
+
+Today a refresh or closed tab loses everything except the earnings log, theme, modular
+ship module and trade price cache. In-game missions vanish when you log off, so the
+current haul only needs to survive a play session. What's worth keeping long term is a
+record of how you did.
+
+### The shared piece: one "haul" record
+
+Everything below saves, sends or shows the same small object, with a version number:
+
+- the setup: ship, module, the actual grid sizes (not just the ship name, so a weekly data
+  refresh never reshapes a run in progress), start location, route override
+- the pasted mission text
+- hand edits as a short list ("moved stack X to G4"), replayed on top of the rebuilt plan
+- progress: which stops are done, which missions were completed or failed
+- the crew split, and the haul's start time
+
+Only inputs are stored, not the computed plan: planning is deterministic, so rebuilding
+from the same inputs gives the same plan. Hand edits that no longer apply after the
+missions change are dropped with a note instead of breaking the page.
+
+### Step 1: survive a refresh or closed tab (local)
+
+- Autosave the haul in the browser on every change; on reload, fill everything back in and
+  rebuild the plan, reopening at the current stop.
+- Auto-expire after about 12 hours, since missions don't outlast a session anyway.
+- A **Start new haul** button clears it (the earnings log is untouched).
+- Stays on the device, like everything else the planner keeps today. Private windows
+  forget it when closed.
+
+**Effort:** a few hours, plus about half a day for hand edits and stop progress.
+
+### Step 2: haul history (local)
+
+- A **Finish haul** button: tick which missions you actually completed, and the haul is
+  saved as a record: date, start-to-finish time, ship, missions done and failed, SCU
+  moved, stops, systems, mission payout plus trade-pickup profit, your share of the split.
+- Shows lifetime totals, aUEC per hour and per SCU, best haul and best week, per-ship
+  comparison, favourite stations and routes, and a weekly earnings chart.
+- Existing earnings-log entries carry over (with less detail). Export to CSV.
+
+**Effort:** about a day.
+
+### Step 3: static share link (copy-paste)
+
+- A **Share** button packs the haul into the link (compressed, after `#plan=`) and copies
+  it. Your crew opens it and sees a **read-only** view: stops, grids, stop view, and each
+  person's cut of the split. A banner says whose plan it is.
+- The data is in the link itself, so there's no server involved, and the part after `#` is
+  never sent to GitHub. Anyone you give the link to can read it.
+- It's a snapshot: when you add missions, press Share again and resend.
+- Same pattern the Session Analyzer already uses for the extension handoff (`#ext=`).
+
+**Effort:** about half a day.
+
+### Step 4: live Jobs through the Discord bot (auto-updating)
+
+The bot already runs an HTTPS API at `api.scflightledger.com` (behind Cloudflare) that
+accepts calls from this GitHub Pages site and checks Discord sign-in. Jobs would use it:
+
+1. **Sign in with Discord** in the planner (identify scope only, as the Hangar Exporter
+   extension does). The planner handles the return from Discord itself, checks a random
+   state value, and wipes the token from the address bar.
+2. **Start job:** the bot creates a job with you as owner and returns a share link
+   (`#job=<secret token>`). Can also be started from Discord (`/job start`), with the bot
+   posting the link in the channel.
+3. **Live updates:** each change in the owner's planner is sent to the bot (only the owner
+   can update). Viewers' pages check every few seconds and follow along, read-only. No
+   sign-in needed to view, or optionally require being in the Discord server.
+4. **Finish job:** records the payout and everyone's share in the bot's database, per
+   Discord user. That gives a crew-wide history and org leaderboards, and the bot can
+   post a summary ("Job done: 1.2M aUEC, A 600k / B 600k").
+
+**Bot side, new work:** job storage in the bot's database (not memory, so a restart
+doesn't drop a running job), endpoints to create / update (owner only) / read / finish,
+24-hour expiry, optional `/job` command. The existing `/api/session` handoff (store once,
+read by token, 24 h, in memory) is the model to extend.
+
+**Planner side, new work:** Discord sign-in, Start job, automatic sending of changes, and
+the read-only viewer (shared with step 3).
+
+**Things to keep in mind**
+
+- If the bot's machine is offline, live sharing stops; the planner itself keeps working,
+  and the static link (step 3) still works.
+- The planner's privacy note needs a line saying shared jobs go to the bot and are kept
+  24 hours. The data is missions, stations and SCU, nothing personal.
+- The Hangar Exporter privacy page (sc-session-analyzer `privacy.html`) is already out of
+  date: it says there's no backend, but the extension now sends to the bot's API.
+- The Chrome extension isn't needed for any of this. Its one possible later use is a
+  "your ships" list in the ship picker, which the bot can also supply after sign-in.
+
+**Effort:** about a day on the bot and a day on the planner.
+
+### Suggested order
+
+1 → 3 → 2 → 4. Steps 1 and 3 are quick wins with no server; step 2 adds history locally;
+step 4 makes sharing live and moves history to the bot so it follows you across devices.
+
 ## Top-down grid map (schematic)
 
 **Status:** discussed, not started. We prefer the simple schematic over true positions.
