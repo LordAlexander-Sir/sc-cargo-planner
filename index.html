@@ -2044,8 +2044,7 @@ function stopsHTML(ctx, stops){
   const {eid, color, order}=ctx, {offset, done}=progressFor(ctx);
   let html="", k=-1;
   stops.forEach(st=>{
-    const grpPull={}, grpLoad={};
-    const grpSell={}, grpBuy={};
+    const grpPull={}, grpLoad={}, grpSell={}, grpBuy={};
     st.pulls.forEach(it=>{const g=it.trade?grpSell:grpPull;(g[it.grid]=g[it.grid]||[]).push(it);});
     st.loads.forEach(it=>{const g=it.trade?grpBuy:grpLoad;(g[it.grid]=g[it.grid]||[]).push(it);});
     const idle=!st.pulls.length && !st.loads.length, yours=order && order[st.s] && order[st.s].added;
@@ -2061,9 +2060,8 @@ function stopsHTML(ctx, stops){
     const show=it=>badge(it,color,tagOf(ctx,it));
     const byTag=list=>merge(list).sort((a,b)=>tagOf(ctx,a).localeCompare(tagOf(ctx,b)));
     html+=stopWarnings(ctx, st)+stopCloseUps(ctx, st);
-    Object.keys(grpPull).sort().forEach(g=>{ html+=`<div class="action">Pull off <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+byTag(grpPull[g]).map(show).join("")+`</div>`; });
-    Object.keys(grpLoad).sort().forEach(g=>{ html+=`<div class="action">Load onto <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+byTag(grpLoad[g]).map(show).join("")+`</div>`; });
-    [[grpSell,"Sell from"],[grpBuy,"Buy and load onto"]].forEach(([groups,verb])=>Object.keys(groups).sort().forEach(g=>{
+    // everything that comes off, then everything that goes on: a grid may need the room
+    [[grpPull,"Pull off"],[grpSell,"Sell from"],[grpLoad,"Load onto"],[grpBuy,"Buy and load onto"]].forEach(([groups,verb])=>Object.keys(groups).sort().forEach(g=>{
       html+=`<div class="action">${verb} <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+byTag(groups[g]).map(show).join("")+`</div>`; }));
     ctx.extras.forEach(({x,scu,i,j})=>{
       if(scu && i===st.s) html+=`<div class="pk-line">Buy ${scu} SCU ${pkEsc(x.name)}: about <b>${aUEC(x.pb*scu)}</b></div>`;
