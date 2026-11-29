@@ -52,8 +52,10 @@ Reload or reopen the page and it comes back at your next stop.
   rearranged.
 - Done stops stay done while the plan up to them is unchanged. If adding a mission changes
   an earlier stop, the ticks from there on are cleared and the plan says so.
-- A haul left untouched for 12 hours is cleared. Your ship setup is kept.
-- **Start new haul** clears it straight away. The earnings log is separate and untouched.
+- A haul left untouched for 12 hours is cleared. Your ship setup is kept. If it had a
+  plan, **Bring it back** is offered until you start on something else.
+- **Start new haul** clears it straight away without recording it. Your haul history is
+  separate and untouched.
 - It stays on that device and browser. Private windows forget it when closed, and the page
   opened from your disk and the hosted page each keep their own.
 
@@ -72,6 +74,34 @@ Press **Share** to get a link to the plan you built, optionally with your name o
   `index.html` if yours lives elsewhere).
 - A big haul makes a long link that may not fit in one Discord message; the planner tells
   you when it passes 2,000 characters.
+
+### Finishing a haul and your history
+
+Press **Finish haul** (above or below the plan) when you're done flying:
+
+- Untick any mission you failed or abandoned, and check the rewards (`67k`).
+- Optionally add the time taken and your profit from extra cargo. The time is filled in
+  from when you started entering the haul, unless that was over 12 hours ago.
+- **Save to history** records it and clears the haul. **Undo** brings both back.
+
+**Haul history**, at the bottom of the page, shows:
+
+- total earned, hauls, SCU moved, aUEC per hour (hauls with a time) and per SCU (mission
+  pay);
+- your best haul and best week, and a chart of the last 12 weeks;
+- a comparison by ship, your top stations and routes, and each haul (✕ deletes one).
+
+Entries from the old earnings log are carried over automatically, with only a date and an
+amount. There's no crew split yet.
+
+**Keeping it safe.** The history is saved in this browser only. The planner asks the
+browser to keep it, but clearing site data erases it, private windows forget it, and the
+hosted page and a copy on your disk each keep their own.
+
+- **Back up** downloads the history as a file.
+- **Restore** adds the hauls in a backup file to this copy, skipping ones already there.
+  Use it to move your history to another browser or device.
+- **Export CSV** is for spreadsheets.
 
 ### Mission format
 

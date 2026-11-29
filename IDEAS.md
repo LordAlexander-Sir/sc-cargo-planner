@@ -9,9 +9,10 @@ or open an issue or PR if you want to pick one up.
 | Idea | Status |
 |---|---|
 | Keep the haul through a refresh or closed tab (step 1) | ✅ **Built** |
+| Haul history (step 2) | ✅ **Built**, without the crew split |
 | Share a plan by link, read-only view (step 3) | ✅ **Built**, without the crew split |
 | Extra cargo for spare space, along the route ("Find extra cargo") | ✅ **Built** |
-| Haul history (step 2) | ⬜ Not built. Suggested next |
+| History on more than one device | ⬜ Not built. Where to keep it is undecided |
 | Crew split | ⬜ Not built |
 | Live Jobs that update for your crew (step 4) | ⬜ Not built. Bot or free service still undecided |
 | Top-down grid map | ⬜ Not built |
@@ -32,7 +33,20 @@ Details are in the [README](README.md#refreshing-and-closing-the-page).
 - Reload or reopen and the plan is rebuilt, scrolled to your next stop.
 - **Done** on each stop tracks progress.
 - A haul left untouched for 12 hours is cleared. **Start new haul** clears it at once.
-  Both keep the ship setup and the earnings log.
+  Both keep the ship setup and the haul history.
+
+## Haul history (step 2)
+
+Details are in the [README](README.md#finishing-a-haul-and-your-history).
+
+- **Finish haul** records the date, time taken, ship, missions done and failed, SCU, route,
+  mission pay and extra-cargo profit.
+- Totals, aUEC per hour and per SCU, best haul and week, a 12-week chart, by-ship
+  comparison, top stations and routes.
+- Back up and restore as a file, export to CSV. The old earnings log was folded in.
+- Saved in the browser (`sc-history-v1`). All reading and writing goes through
+  `readHistory` and `writeHistory` in `index.html`.
+- Not included: your share of a split (see [Crew split](#crew-split)).
 
 ## Share link (step 3)
 
@@ -58,41 +72,45 @@ The **Find extra cargo** button under each trip.
 - It does **not** suggest stops off your route (see
   [Trade detours](#trade-detours-off-the-route)).
 
-## Earnings log (basic)
-
-**Add to earnings log** on a plan with rewards banks the payout. The log shows the
-lifetime total and recent payouts. Step 2 below would build on it.
-
 ---
 
 # ⬜ Not built yet
 
-## Haul history and live Jobs (steps 2 and 4)
+## History on more than one device
 
-These are what's left of a four-step plan (1 and 3 are built, above). In-game missions
-vanish when you log off; what's worth keeping long term is a record of how you did.
+**Status:** not built. Today the history lives in one browser, with **Back up** and
+**Restore** to move it by hand.
 
-### What they can build on
+Size isn't the pressing limit: a seven-stop haul is about 1,000 characters, and browsers
+allow [about 5 MiB per site](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria),
+so a few thousand hauls fit. The limits are that it stays in one browser on one device, and
+can be wiped (clearing site data; Safari can delete it after seven days of browser use
+without a visit). If size ever matters, the browser's IndexedDB holds far more with
+nothing to set up, but changes neither of those.
 
-The saved "haul" record already exists (`sc-haul-v1`; see *Keep and share the haul* in
-`index.html`). It has a version number and holds the inputs only, from which the plan is
-rebuilt: ship setup, grids, start location, mission text, stop order, hand edits, ticked
-stops and the haul's start time (kept on the device, not sent in share links).
+Free options, easiest first (limits checked 29 Nov 2026):
 
-Still missing from it: which missions were completed or failed, and the crew split.
+| Option | To set up | You get | Catch |
+|---|---|---|---|
+| **A file you choose** | Nothing for players. About half a day to build | The planner keeps a history file up to date; put it in a OneDrive or Dropbox folder | [Chrome and Edge](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access) only, and it may ask for permission again later |
+| **[Firebase](https://firebase.google.com/pricing)** (free Spark plan) | Once: create a project, add its settings to `index.html`, write access rules. Players sign in | The same history on any device, phones included. No payment method needed | An account to look after. Sign-in needs the hosted page. Free limits: 1 GiB, 20K writes and 50K reads a day |
+| **[Supabase](https://supabase.com/pricing)** (free) | Similar to Firebase | A SQL database, 500 MB | Pauses after a week unused; no automatic backups |
+| **[Cloudflare Workers + D1](https://developers.cloudflare.com/d1/platform/pricing/)** | Write and deploy a small server, including sign-in | 5 GB, 100K writes a day | The most work |
+| **The Discord bot** (below) | New code in the bot | Discord sign-in already exists | The home machine has to be on |
 
-### Step 2: haul history (local) — not built
+## Live Jobs (step 4)
 
-- A **Finish haul** button: tick which missions you actually completed, and the haul is
-  saved as a record: date, start-to-finish time, ship, missions done and failed, SCU
-  moved, stops, systems, mission payout plus trade-pickup profit, your share of the split.
-- Shows lifetime totals, aUEC per hour and per SCU, best haul and best week, per-ship
-  comparison, favourite stations and routes, and a weekly earnings chart.
-- Existing earnings-log entries carry over (with less detail). Export to CSV.
+What's left of a four-step plan (1, 2 and 3 are built, above).
 
-**Effort:** about a day.
+### What it can build on
 
-### Step 4: live Jobs through the Discord bot (auto-updating) — not built
+The saved "haul" record (`sc-haul-v1`; see *Keep and share the haul* in `index.html`) has a
+version number and holds the inputs only, from which the plan is rebuilt: ship setup,
+grids, start location, mission text, stop order, hand edits, ticked stops and the haul's
+start time (kept on the device, not sent in share links). **Finish haul** already collects
+which missions were completed. Still missing: the crew split.
+
+### Through the Discord bot (auto-updating)
 
 The bot already runs an HTTPS API at `api.scflightledger.com` (behind Cloudflare) that
 accepts calls from this GitHub Pages site and checks Discord sign-in. Jobs would use it:
@@ -132,15 +150,16 @@ The read-only viewer is already built (step 3); live following would reuse it.
 
 **Effort:** about a day on the bot and a day on the planner.
 
-### Step 4 alternative: live Jobs without the bot (free hosted service)
+### Without the bot (free hosted service)
 
 **Open decision for whoever picks this up:** bot, or a free hosted service? Both are free
 for a group our size. Everything else on this page needs no server of ours; only live
 updates and cross-device history need something in the middle.
 
 Assumed job: 1 owner + 3 viewers, about 3 hours, about 100 updates from the owner (saved
-after a short pause in editing, not on every keystroke). Free-tier limits below are from
-memory and change over time; check current numbers before choosing.
+after a short pause in editing, not on every keystroke). Free limits change over time. The
+Firebase and Cloudflare request limits were checked on 29 Nov 2026; the Supabase live and
+Cloudflare KV figures are from memory.
 
 | Free option | What runs out first | Rough capacity |
 |---|---|---|
@@ -170,15 +189,15 @@ Either way, if the live part is down the planner still works and the static shar
 
 ### Suggested order
 
-~~1~~ (built) → ~~3~~ (built) → **2 next** → 4. Step 2 adds history locally; step 4 makes
-sharing live and moves history to the bot so it follows you across devices.
+~~1~~ → ~~3~~ → ~~2~~ (built) → 4. Choosing where history lives across devices comes first,
+because step 4 would use the same place.
 
 ## Crew split
 
 **Status:** not built. The planner has nowhere to enter who gets what.
 
 A split on the haul (names and shares) would let the shared view show each person's cut,
-and let haul history and live Jobs record it.
+and let haul history (built) and live Jobs record your share.
 
 ## Top-down grid map (schematic)
 

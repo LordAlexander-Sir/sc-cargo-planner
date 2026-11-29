@@ -19,6 +19,7 @@
   --text:#102035; --text-dim:#4a6888; --text-bright:#060e1c;
   --shadow-sm:0 1px 4px rgba(0,20,60,.1), 0 1px 2px rgba(0,20,60,.07);
   --shadow-md:0 4px 18px rgba(0,20,60,.13);
+  --chart:#00529e;
   /* aliases kept for inline styles in the markup/engine */
   --muted:var(--text-dim); --line:var(--border); --card:var(--surface); --ink:var(--text);
 }
@@ -31,6 +32,7 @@
   --green:#00e87a; --green-dim:rgba(0,232,122,0.08);
   --red:#ff2244; --red-dim:rgba(255,34,68,0.08);
   --gold:#ffd030; --gold-dim:rgba(255,208,48,0.1);
+  --chart:#0089c4;
   --text:#b0cce4; --text-dim:#6890b8; --text-bright:#e8f4ff;
   --shadow-sm:0 1px 4px rgba(0,0,0,.5), 0 0 0 1px rgba(0,160,220,0.05);
   --shadow-md:0 4px 24px rgba(0,0,0,.6), 0 0 0 1px rgba(0,160,220,0.07);
@@ -297,6 +299,66 @@ input.need { border-color:var(--gold) !important; }
 #haul-note:empty { display:none; }
 .plan-note { background:var(--gold-dim); border:1px solid var(--gold); color:var(--gold); border-radius:5px; padding:10px 14px; margin-bottom:12px; font-size:13px; }
 body.viewing .form-only { display:none; }
+#haul-note button { padding:4px 12px; margin:0 0 0 10px; }
+.finish-row { margin-bottom:12px; }
+.panel[hidden] { display:none; }
+
+/* ── FINISH HAUL AND HISTORY ── */
+.fin-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--border); }
+.fin-tick { flex:1; min-width:200px; display:flex; align-items:center; gap:8px; margin:0; font-size:13px; font-weight:400;
+  letter-spacing:normal; text-transform:none; color:var(--text); cursor:pointer; }
+.fin-tick input { width:16px; height:16px; flex:none; }
+.fin-tick small { color:var(--text-dim); margin-left:4px; }
+.fin-row .fin-pay { width:120px; }
+.fin-extra { margin-top:6px; }
+.fin-total { font-size:14px; font-weight:700; color:var(--text-bright); margin:10px 0 6px; }
+.fin-total.need { color:var(--gold); }
+.hist-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.hist-head button { font-size:10px; padding:7px 12px; }
+button:disabled { opacity:.45; cursor:default; transform:none; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:8px; }
+.tile { background:var(--surface2); border:1px solid var(--border); border-radius:5px; padding:10px 12px; }
+.tile span { display:block; font-size:12px; color:var(--text-dim); }
+.tile b { display:block; font-size:19px; font-weight:600; color:var(--text-bright); }
+.tile small { display:block; font-size:11px; color:var(--text-dim); }
+.hist-best { font-size:13px; margin-top:10px; }
+.hist-msg { font-size:12px; border-radius:5px; padding:8px 12px; margin-top:8px; background:var(--cyan-dim); }
+.hist-more { margin-top:8px; }
+.scroll-x { overflow-x:auto; }
+.ledger .num { text-align:right; }
+.ledger td.what { white-space:normal; }
+.hist-list td { vertical-align:top; }
+.hist-list td.what { width:100%; font-family:'Segoe UI',system-ui,sans-serif; }
+.hist-list small { display:block; color:var(--text-dim); font-size:11px; }
+.hist-list summary { font-size:10px; margin-top:2px; }
+.hist-list button { margin:0; padding:3px 8px; }
+.wk-chart { position:relative; padding-left:44px; margin-top:6px; }
+.wk-axis, .wk-grid { position:absolute; top:18px; height:130px; }
+.wk-axis { left:0; width:38px; }
+.wk-axis span { position:absolute; right:0; transform:translateY(50%); font-size:11px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+.wk-grid { left:44px; right:0; }
+.wk-grid i { position:absolute; left:0; right:0; height:1px; background:var(--border); }
+.wk-bars { position:relative; display:flex; gap:2px; padding-top:18px; }
+.wk { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; cursor:default; border-radius:4px; }
+.wk:hover, .wk:focus-visible { background:var(--cyan-dim); outline:none; }
+.wk:focus-visible { box-shadow:inset 0 0 0 1px var(--cyan); }
+.wk-plot { position:relative; width:100%; height:130px; display:flex; align-items:flex-end; justify-content:center; }
+.wk-bar { display:block; width:70%; max-width:24px; min-height:2px; background:var(--chart); border-radius:4px 4px 0 0; }
+.wk-peak { position:absolute; left:50%; transform:translate(-50%,-2px); font-size:11px; font-weight:600; color:var(--text-bright); white-space:nowrap; }
+.wk-x { font-size:10px; color:var(--text-dim); margin-top:5px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.wk-tip { position:absolute; top:-8px; z-index:5; background:var(--surface); border:1px solid var(--border2); border-radius:5px;
+  box-shadow:var(--shadow-md); padding:6px 10px; font-size:12px; color:var(--text-bright); white-space:nowrap; pointer-events:none; }
+@media (max-width:560px) {
+  .wk-x.odd { visibility:hidden; } .wk-tip { white-space:normal; max-width:220px; }
+  .by-ship th, .by-ship td { padding-left:4px; padding-right:4px; font-size:10px; letter-spacing:0; }
+  .by-ship td:first-child { white-space:normal; }
+  .hist-list, .hist-list tbody { display:block; }
+  .hist-list tr { display:grid; grid-template-columns:1fr auto auto; align-items:center; margin-bottom:6px;
+    background:var(--surface2); border:1px solid var(--border); border-left-width:2px; border-radius:5px; }
+  .hist-list tr:first-child { display:none; }
+  .hist-list tr td, .hist-list tr:hover td { border:0; border-radius:0; background:none; padding:6px 10px; }
+  .hist-list td.what { grid-column:1/-1; grid-row:2; width:auto; padding-top:0; }
+}
 
 @media print { .stop.done { opacity:1; } .stop.done .stop-body { display:block !important; } }
 @media print { .noprint { display:none; } body { padding:0; background:#fff; } header { display:none; } .help-i { display:none; } }
@@ -420,6 +482,7 @@ Deliver 19 Aluminum to Seraphim Station"></textarea>
   <div class="actions">
     <button class="primary" onclick="run()">Build plan</button>
     <button type="button" id="share-open" onclick="openShare()">Share</button>
+    <button type="button" id="finish-open" onclick="openFinish()">Finish haul</button>
     <button onclick="window.print()">Print</button>
     <button type="button" class="new-haul" onclick="newHaul()">Start new haul</button>
   </div>
@@ -437,13 +500,20 @@ Deliver 19 Aluminum to Seraphim Station"></textarea>
 <div class="panel" id="view-bar" hidden></div>
 <div id="haul-note" class="hint noprint" aria-live="polite"></div>
 <div id="out"></div>
+<div class="panel noprint form-only" id="finish-box" hidden></div>
 
-<div class="panel noprint form-only" id="earnings-panel" style="margin-top:16px">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-    <div><b>Earnings log</b><span class="help-wrap"><span class="help-i" onclick="toggleHelp(this,event)">?</span><span class="help-pop"><b>Track what you earn</b><br>Add <code>Reward: 45k</code> to a mission and its payout shows in the plan. Press <b>Add to earnings log</b> on any plan to bank that haul's total here — a running lifetime tally, saved in your browser only. Use Reset to start over.</span></span></div>
-    <button onclick="resetEarnings()" style="font-size:10px">Reset</button>
+<div class="panel noprint form-only" id="history-panel" style="margin-top:16px">
+  <div class="hist-head">
+    <div><b>Haul history</b><span class="help-wrap"><span class="help-i" onclick="toggleHelp(this,event)">?</span><span class="help-pop"><b>Track how you did</b><br>Press <b>Finish haul</b> when you're done with a plan, untick anything you failed, and it's recorded here. Add <code>Reward: 45k</code> to a mission, or type rewards as you finish, to see what you earn.<br><br>The history is saved in this browser only. <b>Back up</b> downloads it as a file; <b>Restore</b> adds a backup to any copy of the planner. <b>Export CSV</b> is for spreadsheets.</span></span></div>
+    <div>
+      <button type="button" id="hist-csv">Export CSV</button>
+      <button type="button" id="hist-backup">Back up</button>
+      <button type="button" id="hist-restore">Restore</button>
+      <button type="button" id="hist-clear">Clear</button>
+      <input type="file" id="hist-file" accept=".json,application/json" hidden>
+    </div>
   </div>
-  <div id="earnings-body" style="margin-top:8px"></div>
+  <div id="history-body"></div>
 </div>
 </div><!-- /.wrap -->
 
@@ -1060,36 +1130,6 @@ function checkParsing(items){
 
 function colorFor(missions){ const map={}; missions.forEach((m,i)=>map[m.code]=PALETTE[i%PALETTE.length]); return map; }
 function aUEC(n){ return Math.round(n).toLocaleString("en-US")+" aUEC"; }
-
-// ── Earnings log (persisted in the browser only) ──
-function getEarnings(){ try{ return JSON.parse(localStorage.getItem("sc-earnings")||"[]"); }catch(e){ return []; } }
-function logEarnings(amt){
-  amt=Math.round(+amt||0); if(!amt) return;
-  const log=getEarnings(); log.push({t:Date.now(), amt});
-  localStorage.setItem("sc-earnings", JSON.stringify(log));
-  renderEarnings(true);
-}
-function resetEarnings(){
-  if(!getEarnings().length || confirm("Clear your entire earnings log? This can't be undone.")){
-    localStorage.removeItem("sc-earnings"); renderEarnings();
-  }
-}
-function renderEarnings(flash){
-  const box=document.getElementById("earnings-body"); if(!box) return;
-  const log=getEarnings();
-  if(!log.length){ box.innerHTML=`<span style="font-size:12px;color:var(--text-dim)">No hauls logged yet. Build a plan with rewards, then press <b>Add to earnings log</b>.</span>`; return; }
-  const total=log.reduce((a,e)=>a+e.amt,0);
-  const recent=log.slice(-8).reverse().map(e=>{
-    const d=new Date(e.t); const ds=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-    return `<tr><td>${ds}</td><td style="text-align:right">${aUEC(e.amt)}</td></tr>`;
-  }).join("");
-  box.innerHTML=
-    `<div style="font-size:22px;font-weight:800;color:var(--green)">${aUEC(total)}</div>`+
-    `<div style="font-size:12px;color:var(--text-dim);margin-bottom:8px">lifetime, across ${log.length} haul${log.length!==1?"s":""}</div>`+
-    `<table class="ledger" style="max-width:320px"><tr><th>When</th><th style="text-align:right">Payout</th></tr>${recent}</table>`+
-    (log.length>8?`<div style="font-size:11px;color:var(--text-dim);margin-top:4px">…showing last 8 of ${log.length}</div>`:"");
-  if(flash){ box.animate?box.animate([{opacity:.4},{opacity:1}],{duration:400}):0; }
-}
 
 function badge(it,color){ return `<span class="badge" style="background:${color[it.mission]}">${it.mission}: ${pkEsc(it.commodity)} ${it.scu}${it._splitLabel||""}</span>`; }
 
@@ -1717,7 +1757,8 @@ function run(){
     const inputs=readInputs();
     const same=!!PLAN && JSON.stringify(inputs)===JSON.stringify(PLAN.inputs);
     PLAN=planFrom(inputs);
-    document.getElementById("haul-note").textContent="";
+    haulNote("");
+    closeFinish();
     draw({edits, exact:same, strict:true});
   }catch(e){
     out.innerHTML=`<div class="err"><b>Couldn't build the plan:</b><br>${pkEsc(e.message)}</div>`;
@@ -1755,8 +1796,7 @@ function draw({ui={}, edits=null, exact=false, strict=false}={}){
       html+=`<div class="panel" style="background:var(--green-dim);border-color:var(--green)">`+
         `<b style="color:var(--green)">Payout</b> &middot; <span style="font-size:18px;font-weight:800;color:var(--green)">${aUEC(totalReward)}</span>`+
         `<span style="font-size:12px;color:var(--text-dim)"> across ${withPay} contract${withPay!==1?"s":""}${withPay<missions.length?` (${missions.length-withPay} with no reward listed)`:""}`+
-        ` &middot; ${aUEC(totalReward/total)}/SCU</span>`+
-        (VIEW?"":`<div style="margin-top:8px"><button onclick="logEarnings(${totalReward})">Add to earnings log ↓</button></div>`)+`</div>`;
+        ` &middot; ${aUEC(totalReward/total)}/SCU</span></div>`;
     }
 
     let trips;
@@ -1784,6 +1824,8 @@ function draw({ui={}, edits=null, exact=false, strict=false}={}){
     }
     Object.keys(ROUTE_ORDERS).filter(n=>n>=trips.length).forEach(n=>delete ROUTE_ORDERS[n]);
     job.dropped.push(...job.list.filter(e=>e && (job.exact || e[8])));   // nothing left to put these on
+
+    if(!VIEW) html+=`<div class="noprint finish-row"><button type="button" class="primary" onclick="openFinish()">Finish haul</button></div>`;
 
     out.innerHTML=html;
     hydrateRoute(out);
@@ -3102,7 +3144,21 @@ function haulData(){
   return {setup:readSetup(), start:document.getElementById("start").value, missions:document.getElementById("missions").value,
           built:PLAN?PLAN.inputs:null, routes, edits:handEdits(), done:PROGRESS};
 }
-function haulNote(text){ document.getElementById("haul-note").textContent=text; }
+function haulNote(text, actions=[]){
+  const note=document.getElementById("haul-note");
+  note.textContent=text;
+  actions.forEach(([label,act])=>{ const b=document.createElement("button"); b.type="button"; b.textContent=label; b.onclick=act; note.append(b); });
+}
+// Puts a haul that was cleared (finished, or timed out) back in the planner.
+function reviveHaul(raw){
+  try{
+    const record=JSON.parse(raw);
+    record.saved=Date.now();
+    AUTOSAVE=false;                              // or leaving the page would save over it
+    localStorage.setItem(HAUL_KEY, JSON.stringify(record));
+  }catch(e){ AUTOSAVE=true; haulNote("This browser couldn't bring the haul back."); return; }
+  location.reload();
+}
 function saveHaul(){
   clearTimeout(SAVE_TIMER);
   if(!AUTOSAVE) return;
@@ -3130,8 +3186,12 @@ function restoreHaul(){
   const lost=known?"":` ${saved.setup.ship} is no longer listed, so check your ship; your grids were kept.`;
   document.getElementById("out").innerHTML=EMPTY_PLAN_HTML;
   if(Date.now()-saved.saved>HAUL_TTL_MS){        // missions don't outlast a play session
-    if(hasHaul(saved)) haulNote("Your last haul was more than 12 hours old, so it was cleared. Your ship setup was kept."+lost);
+    let raw=null;
+    try{ raw=localStorage.getItem(HAUL_KEY); }catch(e){}
+    if(hasHaul(saved)) haulNote("Your last haul was more than 12 hours old, so it was cleared. Your ship setup was kept."+lost,
+      saved.built && raw ? [["Bring it back",()=>reviveHaul(raw)]] : []);   // to finish it into the history
     else if(lost) haulNote(lost.trim());
+    SAVED_TEXT=JSON.stringify(haulData());       // the old haul stays stored until something changes
     return true;
   }
   document.getElementById("start").value=saved.start;
@@ -3153,7 +3213,11 @@ function restoreHaul(){
   return true;
 }
 function newHaul(){
-  if(hasHaul(haulData()) && !confirm("Start a new haul? This clears the missions, plan, route changes and ticked stops. Your ship setup and earnings log stay.")) return;
+  if(hasHaul(haulData()) && !confirm("Start a new haul? This clears the missions, plan, route changes and ticked stops without recording them (Finish haul does that). Your ship setup and haul history stay.")) return;
+  clearHaul();
+  haulNote("");
+}
+function clearHaul(){
   document.getElementById("missions").value="";
   document.getElementById("start").value="";
   PLAN=null; DRAWN=null; HAUL_STARTED=0; PROGRESS=[]; HAND={grids:"", list:[]};
@@ -3161,7 +3225,7 @@ function newHaul(){
   Object.keys(ROUTE_ORDERS).forEach(n=>delete ROUTE_ORDERS[n]);
   document.getElementById("out").innerHTML=EMPTY_PLAN_HTML;
   document.getElementById("share-box").hidden=true;
-  haulNote("");
+  closeFinish();
   logRefreshCards();
   saveHaul();
 }
@@ -3332,6 +3396,368 @@ function startHaul(){
   document.addEventListener("visibilitychange",saveHaul);
 }
 
+// ── Haul history ──
+// One record per finished haul, kept in this browser. readHistory and writeHistory are the only
+// places that touch storage, so a different home for the history (a file, a service) plugs in there.
+const HISTORY_KEY="sc-history-v1", BACKUP_KEY="sc-history-backup", OLD_EARNINGS_KEY="sc-earnings";
+const HISTORY_WEEKS=12, HISTORY_RECENT=10;
+let HISTORY_ALL=false;                          // whether the haul list shows everything
+
+const isAmount=v=>Number.isFinite(v) && Math.abs(v)<=1e12;
+const cleanNames=(v,max)=>asList(v,max).filter(s=>typeof s==="string" && s).map(s=>s.slice(0,120));
+// Checks one record from storage or a backup file; returns null if it isn't one.
+function cleanRecord(r){
+  if(!r || typeof r.id!=="string" || !r.id || !Number.isFinite(r.end) || r.end<=0 || r.end>8e15) return null;
+  return {id:r.id.slice(0,60), end:r.end, start:Number.isFinite(r.start)&&r.start>0&&r.start<=r.end ? r.start : 0,
+    minutes:Number.isFinite(r.minutes)&&r.minutes>0&&r.minutes<=100000 ? r.minutes : null,
+    ship:asText(r.ship,100), module:asText(r.module,100), capacity:isCount(r.capacity)?r.capacity:0,
+    missions:asList(r.missions,300).filter(Boolean).map(m=>({label:asText(m.label,200), reward:isAmount(m.reward)&&m.reward>0?m.reward:0,
+      scu:isCount(m.scu)?m.scu:0, done:!!m.done,
+      legs:asList(m.legs,300).filter(l=>Array.isArray(l) && [0,1,2].every(i=>typeof l[i]==="string") && isCount(l[3]))
+        .map(l=>[l[0].slice(0,120), l[1].slice(0,120), l[2].slice(0,120), l[3]])})),
+    stops:cleanNames(r.stops,500), systems:cleanNames(r.systems,20),
+    payout:isAmount(r.payout)?r.payout:0, trade:isAmount(r.trade)?r.trade:0, old:r.old?1:0};
+}
+function readHistory(){
+  try{
+    const o=JSON.parse(localStorage.getItem(HISTORY_KEY));
+    return o && o.v===1 ? asList(o.hauls,50000).map(cleanRecord).filter(Boolean).sort((a,b)=>a.end-b.end) : [];
+  }catch(e){ return []; }
+}
+// Throws if the browser won't save. Anything stored that we can't read is set aside, not overwritten.
+function writeHistory(hauls){
+  const raw=localStorage.getItem(HISTORY_KEY);
+  if(raw){
+    let readable=false;
+    try{ const o=JSON.parse(raw); readable=!!o && o.v===1 && Array.isArray(o.hauls); }catch(e){}
+    if(!readable) localStorage.setItem(`${HISTORY_KEY}-unreadable-${Date.now()}`, raw);
+  }
+  const text=JSON.stringify({v:1, hauls});
+  try{ localStorage.setItem(HISTORY_KEY, text); }
+  catch(e){                                      // the saved trade prices can be fetched again; the history can't
+    localStorage.removeItem(PK_KEY);
+    localStorage.setItem(HISTORY_KEY, text);
+  }
+}
+// Adds the records that aren't there yet; returns how many that was.
+function mergeHistory(records){
+  const hauls=readHistory(), have=new Set(hauls.map(r=>r.id)), fresh=[];
+  records.forEach(r=>{ if(!have.has(r.id)){ have.add(r.id); fresh.push(r); } });
+  if(fresh.length) writeHistory(hauls.concat(fresh).sort((a,b)=>a.end-b.end));
+  return fresh.length;
+}
+// The old earnings log (a date and an amount) becomes history entries. The original is kept aside.
+function migrateEarnings(){
+  try{
+    const raw=localStorage.getItem(OLD_EARNINGS_KEY);
+    if(!raw) return;
+    const records=asList(JSON.parse(raw),50000).map((e,i)=>e && cleanRecord({id:`old-${e.t}-${i}`, end:e.t, payout:e.amt, old:1})).filter(Boolean);
+    mergeHistory(records);
+    localStorage.setItem(OLD_EARNINGS_KEY+"-moved", raw);
+    localStorage.removeItem(OLD_EARNINGS_KEY);
+  }catch(e){}                                    // leave the old log where it is and try again next time
+}
+
+const earned=r=>r.payout+r.trade;
+const doneScu=r=>r.missions.reduce((a,m)=>a+(m.done?m.scu:0),0);
+
+// ---- finishing a haul ----
+function haulStops(){
+  return tripsInOrder().flatMap(c=>c.fail ? c.route
+    : simulate(c.grids, c.route, c.stacks).stops.filter(st=>shownStop(st,c.order)).map(st=>st.loc));
+}
+// an amount typed like a reward; a leading minus is a loss. Blank is 0, nonsense is null.
+function parseAmount(text){
+  const t=String(text).trim(), loss=/^[-−]/.test(t);
+  if(!t) return 0;
+  const n=parseReward(loss?t.slice(1):t);
+  return n===null ? null : loss ? -n : n;
+}
+function closeFinish(){ const box=document.getElementById("finish-box"); box.hidden=true; box.innerHTML=""; }
+function openFinish(){
+  const box=document.getElementById("finish-box");
+  box.hidden=false;
+  if(!PLAN || !Object.keys(EDIT).length){
+    box.innerHTML=`<b>Finish haul</b><p class="hint">Build a plan first. Finishing records the plan you flew.</p>`;
+    box.scrollIntoView({block:"nearest"});
+    return;
+  }
+  const minutes=HAUL_STARTED ? Math.round((Date.now()-HAUL_STARTED)/60000) : 0;
+  const stale=JSON.stringify(readInputs())!==JSON.stringify(PLAN.inputs);
+  box.innerHTML=`<b>Finish haul</b><p class="hint">Untick any mission you failed or abandoned. Rewards are optional, and written like <code>67k</code>.`+
+    (stale?" You've changed the form since the last Build plan; this records the plan as built.":"")+`</p>`+
+    PLAN.missions.map((m,i)=>`<div class="fin-row"><label class="fin-tick"><input type="checkbox" class="fin-done" data-i="${i}" checked> <span><b>${m.code}</b> ${pkEsc(m.label)} <small>${m.total} SCU</small></span></label>`+
+      `<input type="text" class="fin-pay" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="Reward for ${pkEsc(m.label)}" placeholder="reward" value="${m.reward?shortReward(m.reward):""}"></div>`).join("")+
+    `<div class="row fin-extra"><div><label for="fin-minutes">Time taken, in minutes (optional)</label><input type="number" id="fin-minutes" min="1" max="100000" value="${minutes>=1&&minutes<=720?minutes:""}"></div>`+
+    `<div><label for="fin-trade">Profit from extra cargo you traded (optional)</label><input type="text" id="fin-trade" inputmode="decimal" autocomplete="off" placeholder="e.g. 40k, or -5k for a loss"></div></div>`+
+    `<p id="fin-total" class="fin-total" aria-live="polite"></p>`+
+    `<button type="button" class="primary" id="fin-save">Save to history</button><button type="button" id="fin-cancel">Cancel</button>`;
+  box.oninput=paintFinish;
+  document.getElementById("fin-save").onclick=saveFinish;
+  document.getElementById("fin-cancel").onclick=closeFinish;
+  paintFinish();
+  box.scrollIntoView({block:"nearest"});
+}
+// the record as the form stands, or the reason it can't be saved yet
+function finishRecord(){
+  const box=document.getElementById("finish-box");
+  let bad="";
+  const missions=PLAN.missions.map((m,i)=>{
+    const pay=box.querySelector(`.fin-pay[data-i="${i}"]`), reward=parseAmount(pay.value);
+    const wrong=reward===null || reward<0;
+    pay.classList.toggle("need",wrong);
+    if(wrong) bad="Rewards should look like 67k or 67000.";
+    return {label:m.label, reward:wrong?0:reward, scu:m.total, done:box.querySelector(`.fin-done[data-i="${i}"]`).checked,
+      legs:PLAN.items.filter(it=>it.mission===m.code).map(it=>[it.commodity, it.pickup, it.dest, it.scu])};
+  });
+  const tradeBox=document.getElementById("fin-trade"), trade=parseAmount(tradeBox.value);
+  tradeBox.classList.toggle("need",trade===null);
+  if(trade===null) bad="Trade profit should look like 40k or 40000.";
+  const minBox=document.getElementById("fin-minutes"), typed=minBox.value.trim(), minutes=typed===""?null:Number(typed);
+  const wrongTime=minBox.validity.badInput || (minutes!==null && !(minutes>0 && minutes<=100000));
+  minBox.classList.toggle("need",wrongTime);
+  if(wrongTime) bad="Time taken should be a number of minutes, or blank.";
+  const stops=haulStops();
+  const systems=[...new Set(stops.map(positionOf).filter(Boolean).map(p=>LOCATION_DATA.systems[p.sys]))];
+  const {ship, module, grids}=PLAN.inputs, end=Date.now();
+  const record={id:`${end.toString(36)}-${Math.random().toString(36).slice(2,8)}`, end, start:HAUL_STARTED, minutes, ship, module,
+    capacity:grids.reduce((a,g)=>a+g[1],0), missions, stops, systems,
+    payout:missions.reduce((a,m)=>a+(m.done?m.reward:0),0), trade:trade||0};
+  return {record:cleanRecord(record), bad};
+}
+function paintFinish(){
+  const {record, bad}=finishRecord(), total=document.getElementById("fin-total");
+  const done=record.missions.filter(m=>m.done).length, failed=record.missions.length-done;
+  total.classList.toggle("need",!!bad);
+  total.textContent=bad || [`${aUEC(earned(record))} earned`, `${done} completed${failed?`, ${failed} failed`:""}`, `${doneScu(record)} SCU moved`,
+    record.minutes ? `${aUEC(earned(record)/record.minutes*60)} per hour` : ""].filter(Boolean).join(" · ");
+}
+function saveFinish(){
+  const {record, bad}=finishRecord();
+  if(bad){ paintFinish(); return; }
+  const before=JSON.stringify({v:1, started:HAUL_STARTED, saved:Date.now(), ...haulData()});   // for Undo
+  try{ mergeHistory([record]); }
+  catch(e){
+    const total=document.getElementById("fin-total");
+    total.classList.add("need"); total.textContent="This browser couldn't save the haul, so nothing was cleared. Its storage may be full or blocked.";
+    return;
+  }
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});   // ask the browser not to clear it
+  clearHaul();
+  renderHistory();
+  haulNote(`Haul saved to your history: ${aUEC(earned(record))}.`, [["Undo",()=>undoFinish(record.id,before)]]);
+  document.getElementById("haul-note").scrollIntoView({block:"center"});
+}
+function undoFinish(id, before){
+  if(hasHaul(haulData()) && !confirm("Bring the finished haul back? It replaces the one you've started since.")) return;
+  try{ writeHistory(readHistory().filter(r=>r.id!==id)); }catch(e){ return; }
+  reviveHaul(before);
+}
+
+// ---- totals ----
+const weekStart=t=>{ const d=new Date(t); d.setHours(0,0,0,0); d.setDate(d.getDate()-(d.getDay()+6)%7); return d.getTime(); };
+const addWeeks=(t,n)=>{ const d=new Date(t); d.setDate(d.getDate()+7*n); return d.getTime(); };
+const sum=(list,f)=>list.reduce((a,x)=>a+f(x),0);
+function historyStats(hauls){
+  const timed=hauls.filter(r=>r.minutes), missions=hauls.flatMap(r=>r.missions);
+  const paid=missions.filter(m=>m.done && m.reward>0 && m.scu>0);
+  const minutes=sum(timed,r=>r.minutes), paidScu=sum(paid,m=>m.scu);
+  const weeks=new Map(), ships=new Map(), stations=new Map(), routes=new Map();
+  hauls.forEach(r=>{
+    const w=weekStart(r.end), week=weeks.get(w)||{start:w, earned:0, hauls:0};
+    week.earned+=earned(r); week.hauls++; weeks.set(w,week);
+    if(!r.old){
+      const name=r.ship||"Custom ship", s=ships.get(name)||{name, hauls:0, scu:0, earned:0, timedEarned:0, minutes:0};
+      s.hauls++; s.scu+=doneScu(r); s.earned+=earned(r);
+      if(r.minutes){ s.minutes+=r.minutes; s.timedEarned+=earned(r); }
+      ships.set(name,s);
+    }
+    r.stops.forEach(loc=>stations.set(loc,(stations.get(loc)||0)+1));
+    // a route counts once per haul, however many boxes went along it
+    new Set(r.missions.filter(m=>m.done).flatMap(m=>m.legs.map(l=>`${l[1]} → ${l[2]}`))).forEach(k=>routes.set(k,(routes.get(k)||0)+1));
+  });
+  const top=map=>[...map].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,5);
+  return {
+    hauls:hauls.length, old:hauls.filter(r=>r.old).length, earned:sum(hauls,earned), scu:sum(hauls,doneScu),
+    done:missions.filter(m=>m.done).length, failed:missions.filter(m=>!m.done).length,
+    perHour:minutes ? sum(timed,earned)/minutes*60 : null,
+    perScu:paidScu ? sum(paid,m=>m.reward)/paidScu : null,
+    best:hauls.reduce((a,r)=>!a||earned(r)>earned(a)?r:a, null),
+    bestWeek:[...weeks.values()].reduce((a,w)=>!a||w.earned>a.earned?w:a, null),
+    weeks, ships:[...ships.values()].sort((a,b)=>b.earned-a.earned), stations:top(stations), routes:top(routes)
+  };
+}
+
+// ---- the history panel ----
+const whole=n=>Math.round(n).toLocaleString("en-US");
+const dayName=t=>new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const fullDay=t=>new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+function compact(n){
+  const a=Math.abs(n), s=n<0?"−":"";
+  if(a>=999500) return s+(+(a/1e6).toFixed(a<1e7?2:1))+"M";
+  if(a>=1000) return s+(+(a/1e3).toFixed(a<1e4?1:0))+"K";
+  return s+Math.round(a);
+}
+const duration=m=>m>=60 ? `${Math.floor(m/60)} h ${Math.round(m%60)} min` : `${Math.round(m)} min`;
+// a round figure at or above v, whose half is also round
+function axisTop(v){
+  if(v<=0) return 1000;
+  const p=10**Math.floor(Math.log10(v));
+  return p*[1,2,4,5,10].find(m=>m*p>=v);
+}
+function chartHTML(stats){
+  const current=weekStart(Date.now());
+  const weeks=Array.from({length:HISTORY_WEEKS},(_,i)=>{
+    const start=addWeeks(current, i-HISTORY_WEEKS+1);
+    return stats.weeks.get(start) || {start, earned:0, hauls:0};
+  });
+  const most=Math.max(0,...weeks.map(w=>w.earned)), top=axisTop(most), peak=weeks.findIndex(w=>most>0 && w.earned===most);
+  const says=w=>`Week of ${dayName(w.start)}: ${aUEC(w.earned)}, ${w.hauls} haul${w.hauls===1?"":"s"}`;
+  const bars=weeks.map((w,i)=>{
+    const h=Math.max(0,w.earned)/top*100;
+    return `<div class="wk" tabindex="0" role="img" aria-label="${says(w)}" data-tip="${says(w)}"><div class="wk-plot">`+
+      (i===peak?`<span class="wk-peak" style="bottom:${h}%">${compact(w.earned)}</span>`:"")+
+      (h>0?`<span class="wk-bar" style="height:${h}%"></span>`:"")+`</div>`+
+      `<span class="wk-x${(HISTORY_WEEKS-1-i)%2?" odd":""}">${new Date(w.start).getMonth()+1}/${new Date(w.start).getDate()}</span></div>`;
+  }).join("");
+  const rows=weeks.slice().reverse().map(w=>`<tr><td>${dayName(w.start)}</td><td class="num">${w.hauls}</td><td class="num">${aUEC(w.earned)}</td></tr>`).join("");
+  return `<h3>Earned each week, last ${HISTORY_WEEKS} weeks</h3><div class="wk-chart"><div class="wk-axis" aria-hidden="true">`+
+    [1,.5,0].map(f=>`<span style="bottom:${f*100}%">${compact(top*f)}</span>`).join("")+
+    `</div><div class="wk-grid" aria-hidden="true">${[1,.5,0].map(f=>`<i style="bottom:${f*100}%"></i>`).join("")}</div><div class="wk-bars">${bars}</div><div class="wk-tip" hidden></div></div>`+
+    `<details class="hist-more"><summary>Weekly figures as a table</summary><div class="scroll-x"><table class="ledger"><tr><th>Week of</th><th class="num">Hauls</th><th class="num">Earned</th></tr>${rows}</table></div></details>`;
+}
+function wireChart(box){
+  const chart=box.querySelector(".wk-chart"); if(!chart) return;
+  const tip=chart.querySelector(".wk-tip");
+  const show=el=>{
+    tip.textContent=el.dataset.tip; tip.hidden=false;
+    const c=chart.getBoundingClientRect(), r=el.getBoundingClientRect();
+    tip.style.left=Math.max(0,Math.min(c.width-tip.offsetWidth, r.left-c.left+r.width/2-tip.offsetWidth/2))+"px";
+  };
+  chart.querySelectorAll(".wk").forEach(el=>{
+    ["pointerenter","focus","click"].forEach(t=>el.addEventListener(t,()=>show(el)));
+    ["pointerleave","blur"].forEach(t=>el.addEventListener(t,()=>tip.hidden=true));
+  });
+}
+function recordRow(r){
+  const done=r.missions.filter(m=>m.done).length, failed=r.missions.length-done;
+  const names=list=>list.map(m=>pkEsc(m.label)).join(", ");
+  const what=r.old ? `<span class="pill">from the old earnings log</span>`
+    : `${pkEsc(r.ship||"Custom ship")}<small>${done} mission${done===1?"":"s"}${failed?`, ${failed} failed`:""} · ${doneScu(r)} SCU${r.minutes?` · ${duration(r.minutes)}`:""}</small>`+
+      `<details><summary>Details</summary><small>${done?`Completed: ${names(r.missions.filter(m=>m.done))}`:""}</small>`+
+      (failed?`<small>Failed: ${names(r.missions.filter(m=>!m.done))}</small>`:"")+
+      `<small>Stops: ${r.stops.map(pkEsc).join(" → ")}</small>`+
+      (r.trade?`<small>Mission pay ${aUEC(r.payout)}, extra cargo ${aUEC(r.trade)}</small>`:"")+`</details>`;
+  const sameYear=new Date(r.end).getFullYear()===new Date().getFullYear();
+  return `<tr><td>${sameYear?dayName(r.end):fullDay(r.end)}</td><td class="what">${what}</td><td class="num">${aUEC(earned(r))}</td>`+
+    `<td><button type="button" class="hist-del" data-id="${pkEsc(r.id)}" aria-label="Delete the haul of ${fullDay(r.end)}" title="Delete this haul">✕</button></td></tr>`;
+}
+function renderHistory(message){
+  const box=document.getElementById("history-body"); if(!box) return;
+  const hauls=readHistory();
+  document.getElementById("hist-csv").disabled=document.getElementById("hist-backup").disabled=document.getElementById("hist-clear").disabled=!hauls.length;
+  const note=message?`<p class="hist-msg" role="status">${pkEsc(message)}</p>`:"";
+  if(!hauls.length){
+    box.innerHTML=note+`<p class="hint">No hauls yet. When you're done with a plan, press <b>Finish haul</b>.</p>`;
+    return;
+  }
+  const s=historyStats(hauls);
+  const tile=(label,value,sub)=>`<div class="tile"><span>${label}</span><b>${value}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+  const list=(title,rows,unit)=>rows.length ? `<div><h3>${title}</h3><table class="ledger">${rows.map(([name,n])=>`<tr><td class="what">${pkEsc(name)}</td><td class="num">${n} ${unit}${n===1?"":"s"}</td></tr>`).join("")}</table></div>` : "";
+  let backup=0; try{ backup=+localStorage.getItem(BACKUP_KEY)||0; }catch(e){}
+  let h=note+`<div class="tiles">`+
+    tile("Total earned", aUEC(s.earned), s.old?`${s.old} of ${s.hauls} hauls from the old log`:"")+
+    tile("Hauls", s.hauls, s.done+s.failed?`${s.done} missions done, ${s.failed} failed`:"")+
+    tile("SCU moved", s.scu.toLocaleString("en-US"), "")+
+    tile("Per hour", s.perHour===null?"—":aUEC(s.perHour), s.perHour===null?"needs a haul with a time":"hauls with a time")+
+    tile("Per SCU", s.perScu===null?"—":aUEC(s.perScu), s.perScu===null?"needs a mission reward":"mission pay")+
+    `</div>`+
+    `<p class="hist-best"><b>Best haul</b> ${aUEC(earned(s.best))}, ${fullDay(s.best.end)}${s.best.ship?`, ${pkEsc(s.best.ship)}`:""}<br>`+
+    `<b>Best week</b> ${aUEC(s.bestWeek.earned)}, week of ${fullDay(s.bestWeek.start)}</p>`+
+    chartHTML(s);
+  if(s.ships.length) h+=`<h3>By ship</h3><div class="scroll-x"><table class="ledger by-ship"><tr><th>Ship</th><th class="num">Hauls</th><th class="num">SCU</th><th class="num">aUEC earned</th><th class="num">aUEC / hour</th></tr>`+
+    s.ships.map(x=>`<tr><td>${pkEsc(x.name)}</td><td class="num">${x.hauls}</td><td class="num">${x.scu.toLocaleString("en-US")}</td><td class="num">${whole(x.earned)}</td><td class="num">${x.minutes?whole(x.timedEarned/x.minutes*60):"—"}</td></tr>`).join("")+`</table></div>`;
+  h+=`<div class="row">${list("Top stations",s.stations,"visit")}${list("Top routes",s.routes,"haul")}</div>`;
+  const shown=hauls.slice().reverse().slice(0, HISTORY_ALL?undefined:HISTORY_RECENT);
+  h+=`<h3>${shown.length<hauls.length?"Recent hauls":"Hauls"}</h3><table class="ledger hist-list"><tr><th>When</th><th>Haul</th><th class="num">Earned</th><th></th></tr>${shown.map(recordRow).join("")}</table>`;
+  if(hauls.length>HISTORY_RECENT) h+=`<button type="button" id="hist-all">${HISTORY_ALL?`Show the last ${HISTORY_RECENT}`:`Show all ${hauls.length}`}</button>`;
+  h+=`<p class="hint">Saved in this browser only, so clearing its site data erases it. `+
+    (backup?`Last backed up ${fullDay(backup)}.`:"You haven't backed it up yet.")+`</p>`;
+  box.innerHTML=h;
+  wireChart(box);
+  const all=document.getElementById("hist-all");
+  if(all) all.onclick=()=>{ HISTORY_ALL=!HISTORY_ALL; renderHistory(); };
+  box.querySelectorAll(".hist-del").forEach(b=>b.onclick=()=>deleteHaul(b.dataset.id));
+}
+function deleteHaul(id){
+  const r=readHistory().find(r=>r.id===id);
+  if(!r || !confirm(`Delete the haul of ${fullDay(r.end)} (${aUEC(earned(r))}) from your history?`)) return;
+  try{ writeHistory(readHistory().filter(r=>r.id!==id)); renderHistory(); }
+  catch(e){ renderHistory("This browser couldn't save that change."); }
+}
+function clearHistory(){
+  const n=readHistory().length;
+  if(!n || !confirm(`Delete all ${n} haul${n===1?"":"s"} from your history? This can't be undone, so back it up first if you're unsure.`)) return;
+  try{ writeHistory([]); renderHistory(); }catch(e){ renderHistory("This browser couldn't save that change."); }
+}
+
+// ---- taking it with you ----
+function download(name, type, text){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+const stamp=t=>{ const d=new Date(t), p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function csvCell(v){
+  let s=v===null||v===undefined ? "" : String(v);
+  if(typeof v==="string" && /^[=+\-@\t\r]/.test(s)) s="'"+s;      // never a spreadsheet formula
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+}
+function historyCSV(hauls){
+  const head=["Finished","Started","Minutes","Ship","Module","Missions completed","Missions failed","SCU moved","Stops","Systems","Mission pay","Extra cargo profit","Total earned","Completed","Failed","Source"];
+  const rows=hauls.map(r=>{
+    const done=r.missions.filter(m=>m.done), failed=r.missions.filter(m=>!m.done), known=!r.old;
+    return [stamp(r.end), r.start?stamp(r.start):"", r.minutes, r.ship, r.module, known?done.length:null, known?failed.length:null, known?doneScu(r):null,
+      known?r.stops.length:null, r.systems.join("; "), r.payout, r.trade, earned(r), done.map(m=>m.label).join("; "), failed.map(m=>m.label).join("; "),
+      r.old?"old earnings log":"haul"];
+  });
+  return [head,...rows].map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n";
+}
+function exportCSV(){ download(`sc-hauls-${stamp(Date.now()).slice(0,10)}.csv`, "text/csv;charset=utf-8", "﻿"+historyCSV(readHistory())); }
+function backupHistory(){
+  download(`sc-hauls-backup-${stamp(Date.now()).slice(0,10)}.json`, "application/json",
+    JSON.stringify({app:"sc-cargo-planner", kind:"haul-history", v:1, exported:Date.now(), hauls:readHistory()}));
+  try{ localStorage.setItem(BACKUP_KEY, String(Date.now())); }catch(e){}
+  renderHistory("Backup downloaded. Keep the file somewhere safe; Restore adds it to any copy of the planner.");
+}
+// Restoring only ever adds: hauls already here are left alone.
+async function restoreHistory(file){
+  if(!file) return;
+  let records;
+  try{
+    if(file.size>20e6) throw new Error("too big");
+    const o=JSON.parse((await file.text()).replace(/^﻿/,""));
+    if(!o || o.kind!=="haul-history" || o.v!==1 || !Array.isArray(o.hauls)) throw new Error("not a backup");
+    records=o.hauls.map(cleanRecord).filter(Boolean);
+  }catch(e){ renderHistory("That isn't a haul history backup from this planner."); return; }
+  try{
+    const added=mergeHistory(records), had=records.length-added;
+    renderHistory(`Added ${added} haul${added===1?"":"s"} from the backup.${had?` ${had} ${had===1?"was":"were"} already here.`:""}`);
+  }catch(e){ renderHistory("This browser couldn't save the restored hauls. Its storage may be full or blocked."); }
+}
+function initHistory(){
+  const file=document.getElementById("hist-file");
+  document.getElementById("hist-csv").onclick=exportCSV;
+  document.getElementById("hist-backup").onclick=backupHistory;
+  document.getElementById("hist-restore").onclick=()=>file.click();
+  document.getElementById("hist-clear").onclick=clearHistory;
+  file.onchange=()=>restoreHistory(file.files[0]).then(()=>{ file.value=""; });
+  window.addEventListener("storage",e=>{ if(e.key===HISTORY_KEY) renderHistory(); });   // finished in another tab
+  if(!location.hash.startsWith("#plan=")) migrateEarnings();
+  renderHistory();
+}
+
 // browsers may restore the chosen ship after load; bring the visible controls in line
 window.addEventListener("pageshow",()=>setTimeout(()=>{ syncModuleBar(); syncShipSearch(); checkGridSum(); },0));
 
@@ -3341,7 +3767,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   initShipSearch();
   attachLocationPicker(document.getElementById("start"),"Search locations…");
   initLogImport();
-  renderEarnings();
+  initHistory();
   startHaul();
 });
 </script>
