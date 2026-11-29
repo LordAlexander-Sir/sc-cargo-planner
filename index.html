@@ -276,6 +276,29 @@ details summary:hover { color:var(--cyan); }
 .log-note button { padding:3px 10px; margin:0 0 0 8px; }
 input.need { border-color:var(--gold) !important; }
 
+/* ── KEEP AND SHARE ── */
+.stop-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.stop-head button { margin:0; padding:6px 14px; white-space:nowrap; }
+.stop.next { border-color:var(--cyan); box-shadow:inset 3px 0 0 var(--cyan); }
+.stop.done { opacity:.6; }
+.stop.done:not(.viewing) .stop-body { display:none; }
+.stop.done:not(.viewing) .stop-name { margin-bottom:0; }
+.actions { display:flex; flex-wrap:wrap; align-items:center; margin-top:10px; }
+.actions .new-haul { margin-left:auto; margin-right:0; }
+.share-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.share-row input[type=text] { flex:1; min-width:200px; }
+.share-row button { margin:0; }
+#share-box { background:var(--surface2); border:1px solid var(--border); border-radius:5px; padding:10px 14px; margin-top:8px; }
+#share-box input[type=text] { background:var(--surface); }
+#view-bar { border-color:var(--cyan); background:var(--cyan-dim); }
+#view-bar .title { font-size:15px; font-weight:800; color:var(--text-bright); }
+#view-bar p { font-size:13px; margin:4px 0 8px; }
+#haul-note { margin:0 0 12px; }
+#haul-note:empty { display:none; }
+.plan-note { background:var(--gold-dim); border:1px solid var(--gold); color:var(--gold); border-radius:5px; padding:10px 14px; margin-bottom:12px; font-size:13px; }
+body.viewing .form-only { display:none; }
+
+@media print { .stop.done { opacity:1; } .stop.done .stop-body { display:block !important; } }
 @media print { .noprint { display:none; } body { padding:0; background:#fff; } header { display:none; } .help-i { display:none; } }
 </style>
 </head>
@@ -298,16 +321,16 @@ input.need { border-color:var(--gold) !important; }
 
 <div class="privacy-bar">
   <span>🔒</span>
-  <span>DETERMINISTIC &amp; PRIVATE — the cargo math runs entirely in your browser. Nothing is transmitted or stored. Works on tablet/phone/desktop.</span>
+  <span>DETERMINISTIC &amp; PRIVATE — the cargo math runs entirely in your browser. Your haul is saved on this device only, and goes nowhere unless you share a link. Works on tablet/phone/desktop.</span>
 </div>
 
-<div class="panel noprint">
+<div class="panel noprint form-only">
   <div class="row">
     <div>
       <label for="ship-search">Pick your ship (fills total SCU)</label>
       <input type="text" id="ship-search" placeholder="Search ships…">
       <!-- holds the chosen ship; the search box above is its visible control -->
-      <select id="ship-select" hidden><option value="">— custom / not listed —</option></select>
+      <select id="ship-select" hidden autocomplete="off"><option value="">— custom / not listed —</option></select>
       <div id="module-bar" hidden>
         <label id="module-label" style="margin-top:10px">Installed module</label>
         <div id="module-options" class="seg" role="group" aria-labelledby="module-label"></div>
@@ -315,7 +338,7 @@ input.need { border-color:var(--gold) !important; }
       </div>
       <div id="grid-count-block">
       <label style="margin-top:10px">How many cargo grids / zones?<span class="help-wrap"><span class="help-i" onclick="toggleHelp(this,event)">?</span><span class="help-pop"><b>Grids &amp; zones</b><br>A cargo grid is a physical cargo area on your ship. Some ships have several <b>separate grids</b> — the <b>Gatac Railen</b>, for example, has 6 distinct grids. This lets us put cargo for different stations on different grids, keeping each shipment physically apart.<br><br>Other ships, like the <b>Drake Ironclad</b>, are one big grid. List it as a single grid, or split that capacity into as many <b>zones</b> as you want (front/back, left/right…).<br><br>The planner gives each grid/zone to one destination at a time and never mixes two destinations in the same space — so at every stop you know exactly which boxes to pull and where to put what you load.</span></span></label>
-      <input type="number" id="grid-count" min="1" max="50" oninput="rebuildGridRows()" placeholder="e.g. 6">
+      <input type="number" id="grid-count" autocomplete="off" min="1" max="50" oninput="rebuildGridRows()" placeholder="e.g. 6">
       <p id="grid-hint" style="font-size:12px;color:var(--text-dim);margin-top:4px;line-height:1.6">Set how many separate grids (or zones you want to keep cargo apart in). We split the ship's capacity evenly — tweak any grid that's a different size.</p>
       <p id="layout-hint" hidden style="font-size:12px;color:var(--text-dim);margin-top:4px;line-height:1.6"><span id="layout-hint-text"></span> <button type="button" onclick="applyLayout()" style="font-size:12px;padding:2px 8px">Use real grids</button></p>
       </div>
@@ -324,7 +347,7 @@ input.need { border-color:var(--gold) !important; }
       <details style="margin-top:8px">
         <summary>Edit as text (advanced)</summary>
         <label style="margin-top:6px">One per line: <code>name = capacity</code></label>
-        <textarea id="grids" rows="5" oninput="textToRows()" placeholder="G1 = 64
+        <textarea id="grids" autocomplete="off" rows="5" oninput="textToRows()" placeholder="G1 = 64
 G2 = 128
 G3 = 128"></textarea>
       </details>
@@ -383,7 +406,7 @@ G3 = 128"></textarea>
   </details>
 
   <label style="margin-top:10px">Missions — one block per mission. <code>Pickup: LOC</code> then <code>Deliver SCU COMMODITY to DEST</code>. Optional <code>Reward: 45k</code> tracks payout. For multi-pickup boxes add <code>from LOC</code> on the deliver line.</label>
-  <textarea id="missions" rows="14" placeholder="# Mission label
+  <textarea id="missions" autocomplete="off" rows="14" placeholder="# Mission label
 Pickup: Baijini Point
 Reward: 45k
 Deliver 7 Pressurized Ice to Modern Express Station (ARC-L3)
@@ -394,15 +417,28 @@ Pickup: ARC-L2 Lively Pathway Station
 Reward: 62k
 Deliver 17 Aluminum to Everus Harbor
 Deliver 19 Aluminum to Seraphim Station"></textarea>
-  <div style="margin-top:10px">
+  <div class="actions">
     <button class="primary" onclick="run()">Build plan</button>
+    <button type="button" id="share-open" onclick="openShare()">Share</button>
     <button onclick="window.print()">Print</button>
+    <button type="button" class="new-haul" onclick="newHaul()">Start new haul</button>
+  </div>
+  <div id="share-box" hidden>
+    <div id="share-fields">
+      <label for="share-name">Your name, shown to whoever opens the link (optional)</label>
+      <input type="text" id="share-name" maxlength="40" autocomplete="off" oninput="shareName()">
+      <label for="share-link">Link to this plan</label>
+      <div class="share-row"><input type="text" id="share-link" readonly onfocus="this.select()"><button type="button" class="primary" onclick="copyShare()">Copy link</button></div>
+    </div>
+    <p class="hint" id="share-note" aria-live="polite"></p>
   </div>
 </div>
 
+<div class="panel" id="view-bar" hidden></div>
+<div id="haul-note" class="hint noprint" aria-live="polite"></div>
 <div id="out"></div>
 
-<div class="panel noprint" id="earnings-panel" style="margin-top:16px">
+<div class="panel noprint form-only" id="earnings-panel" style="margin-top:16px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
     <div><b>Earnings log</b><span class="help-wrap"><span class="help-i" onclick="toggleHelp(this,event)">?</span><span class="help-pop"><b>Track what you earn</b><br>Add <code>Reward: 45k</code> to a mission and its payout shows in the plan. Press <b>Add to earnings log</b> on any plan to bank that haul's total here — a running lifetime tally, saved in your browser only. Use Reset to start over.</span></span></div>
     <button onclick="resetEarnings()" style="font-size:10px">Reset</button>
@@ -1055,7 +1091,7 @@ function renderEarnings(flash){
   if(flash){ box.animate?box.animate([{opacity:.4},{opacity:1}],{duration:400}):0; }
 }
 
-function badge(it,color){ return `<span class="badge" style="background:${color[it.mission]}">${it.mission}: ${it.commodity} ${it.scu}${it._splitLabel||""}</span>`; }
+function badge(it,color){ return `<span class="badge" style="background:${color[it.mission]}">${it.mission}: ${pkEsc(it.commodity)} ${it.scu}${it._splitLabel||""}</span>`; }
 
 // Build a sequence of trips that are EACH guaranteed to pack (no plan() errors).
 // Greedy first-fit-decreasing by total SCU gives a candidate trip; we then route &
@@ -1317,24 +1353,16 @@ function pkToggleIllegal(on){ PK.illegal=on; pkRepaint(); }
 // ── Interactive per-trip render + drag-to-grid load editor ──
 const EDIT={}; let EID_SEQ=0;
 
-// `trip` is {items, route, res, order, auto, fail}; `kept` is what to carry over from before a
-// route change (open panels and hand-placed cargo).
-function renderTrip(grids, trip, n, color, heading, missions, kept){
+// `trip` is {items, route, res, order, auto, fail}; `ui` is which panels were open before a
+// redraw, and `job` the hand-placed cargo to put back (see applyEdits).
+function renderTrip(grids, trip, n, color, heading, missions, ui, job){
   const eid="e"+(EID_SEQ++), {items, route, res}=trip;
   const ctx={eid, trip:n, grids, route, order:trip.order, autoRoute:trip.auto, fail:trip.fail, routeMsg:null,
              stacks:res.items, color, missions:missions||[],
-             heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null, pinned:new Set()};
+             heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null, pinned:new Set(), held:[]};
   ctx.autoGrid={}; res.items.forEach(it=>ctx.autoGrid[it._id]=it.grid);   // baseline for the reset button
-  if(kept){
-    ctx.pk=kept.pk; ctx.expanded=kept.expanded;
-    if(!ctx.fail){
-      kept.pins.forEach(pin=>{
-        const it=ctx.stacks.find(w=>w._uid===pin.uid && w.scu===pin.scu && !ctx.pinned.has(w._id));
-        if(it){ it.grid=pin.grid; ctx.pinned.add(it._id); }
-      });
-      if(ctx.pinned.size) arrange(ctx);
-    }
-  }
+  if(ui){ ctx.pk=ui.pk; ctx.expanded=ui.expanded; }
+  if(job) applyEdits(ctx, job);
   EDIT[eid]=ctx;
   return `<div id="trip-${eid}">`+tripInner(ctx)+`</div>`;
 }
@@ -1342,7 +1370,7 @@ function renderTrip(grids, trip, n, color, heading, missions, kept){
 // Full inner HTML for a trip, rebuilt from the CURRENT grid assignments so drag edits show
 // up everywhere (status, grid loads, route cards, ledger) at once.
 function tripInner(ctx){
-  const {grids, route, stacks, color}=ctx;
+  const {grids, route, stacks}=ctx;
   if(ctx.fail){
     return (ctx.heading?`<h2>${ctx.heading}</h2>`:"")+
       `<div class="err"><b>This stop order doesn't fit your grids — do not fly this:</b><br>${pkEsc(ctx.fail)}</div>`+
@@ -1354,33 +1382,37 @@ function tripInner(ctx){
   const dt={}; stacks.forEach(it=>dt[it.dest]=(dt[it.dest]||0)+it.scu);
 
   let html=ctx.heading?`<h2>${ctx.heading}</h2>`:"";
-  if(sim.errors.length) html+=`<div class="err"><b>${sim.errors.length} problem(s) — do not fly this:</b><br>`+sim.errors.map(e=>"• "+e).join("<br>")+`</div>`;
+  if(sim.errors.length) html+=`<div class="err"><b>${sim.errors.length} problem(s) — do not fly this:</b><br>`+sim.errors.map(e=>"• "+pkEsc(e)).join("<br>")+`</div>`;
   else html+=`<div class="ok"><b>All checks passed.</b> ${stacks.length} cargo piece(s), each loaded once, delivered to the right station, no grid over capacity.</div>`;
   html+=`<div class="panel"><b>Summary</b> &middot; total cargo ${total} SCU of ${shipCap} ship capacity &middot; route ${routeSummary(route)}<br>`;
-  html+=`<span style="font-size:13px;color:var(--text-dim)">Per destination: `+Object.entries(dt).sort().map(([k,v])=>`${k} ${v}`).join(" · ")+`</span><br>`;
-  html+=`<span style="font-size:13px;color:var(--text-dim)">Peak grid load: `+sim.names.map(n=>`${n} ${sim.peak[n]}/${sim.cap[n]}`).join(" · ")+`</span></div>`;
+  html+=`<span style="font-size:13px;color:var(--text-dim)">Per destination: `+Object.entries(dt).sort().map(([k,v])=>`${pkEsc(k)} ${v}`).join(" · ")+`</span><br>`;
+  html+=`<span style="font-size:13px;color:var(--text-dim)">Peak grid load: `+sim.names.map(n=>`${pkEsc(n)} ${sim.peak[n]}/${sim.cap[n]}`).join(" · ")+`</span></div>`;
   html+=routeEditorHTML(ctx);
   html+=editorHTML(ctx, sim);
-  html+=`<h3 style="font-size:14px;margin:10px 0 6px">Route</h3>`+stopsHTML(sim.stops, color, ctx.order);
+  html+=`<h3 style="font-size:14px;margin:10px 0 6px">Route</h3>`+stopsHTML(ctx, sim.stops);
   html+=ledgerHTML(stacks, ctx.itemCount);
-  html+=pickupsHTML(ctx);
+  if(!VIEW) html+=pickupsHTML(ctx);
   return html;
 }
 
 function chipHTML(ctx,it){
   const sel=ctx.sel===it._id;
-  return `<span class="le-chip${sel?" sel":""}" draggable="true" style="background:${ctx.color[it.mission]}" `+
-    `ondragstart="leDrag(event,'${ctx.eid}',${it._id})" onclick="event.stopPropagation();leSelect('${ctx.eid}',${it._id})" `+
-    `title="${it.mission} — on ${it.grid}">${it.commodity} ${it.scu}${it._splitLabel||""} → ${it.dest} <b style="opacity:.7">▸${it.grid}</b></span>`;
+  const move=VIEW ? `style="background:${ctx.color[it.mission]};cursor:default" ` :
+    `draggable="true" style="background:${ctx.color[it.mission]}" `+
+    `ondragstart="leDrag(event,'${ctx.eid}',${it._id})" onclick="event.stopPropagation();leSelect('${ctx.eid}',${it._id})" `;
+  return `<span class="le-chip${sel?" sel":""}" ${move}`+
+    `title="${it.mission} — on ${pkEsc(it.grid)}">${pkEsc(it.commodity)} ${it.scu}${it._splitLabel||""} → ${pkEsc(it.dest)} <b style="opacity:.7">▸${pkEsc(it.grid)}</b></span>`;
 }
 function editorHTML(ctx, sim){
   const {eid, stacks, color}=ctx;
   const labelOf={}; ctx.missions.forEach(m=>labelOf[m.code]=m.label);
   const byMission={}; stacks.forEach(it=>{(byMission[it.mission]=byMission[it.mission]||[]).push(it);});
-  let h=`<div class="panel"><b>Adjust the load</b> <span style="font-size:12px;color:var(--text-dim)">— tap a contract to see its cargo, then drag a stack onto a grid (or tap the stack, then tap a grid).</span><div style="margin-top:8px">`;
+  let h=`<div class="panel"><b>${VIEW?"Cargo grids":"Adjust the load"}</b> <span style="font-size:12px;color:var(--text-dim)">— `+
+    (VIEW?"tap a contract to see its cargo.":"tap a contract to see its cargo, then drag a stack onto a grid (or tap the stack, then tap a grid).")+
+    `</span><div style="margin-top:8px">`;
   Object.keys(byMission).forEach(code=>{
     const exp=ctx.expanded.has(code);
-    h+=`<div class="le-mission" onclick="leToggle('${eid}','${code}')"><span class="badge" style="background:${color[code]}">${exp?"▾":"▸"} ${code}${labelOf[code]?" — "+labelOf[code]:""}</span></div>`;
+    h+=`<div class="le-mission" onclick="leToggle('${eid}','${code}')"><span class="badge" style="background:${color[code]}">${exp?"▾":"▸"} ${code}${labelOf[code]?" — "+pkEsc(labelOf[code]):""}</span></div>`;
     if(exp) h+=`<div class="flex-badges" style="margin:6px 0 8px 4px">`+byMission[code].map(it=>chipHTML(ctx,it)).join("")+`</div>`;
   });
   // stop selector — "whole trip" shows peak load & every assigned stack; a specific stop shows
@@ -1396,36 +1428,46 @@ function editorHTML(ctx, sim){
      (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red)">✗ ${sim.errors.length} problem(s)</span>`
                        :`<span class="pill clean">✓ layout valid</span>`)+
      (stacks.some(it=>ctx.autoGrid[it._id]!==it.grid)?`<span class="pill mixed">edited</span>`:``)+
-     `<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">`+
+     (VIEW?"":`<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">`+
        (ctx.pinned.size?`<button onclick="leRefit('${eid}')" style="font-size:10px" title="Keep your changes and auto-arrange the rest around them">⟳ Reconfigure around my changes</button>`:``)+
        `<button onclick="leReset('${eid}')" style="font-size:10px">↺ Reset to auto</button>`+
-     `</span></div>`;
+     `</span>`)+`</div>`;
   h+=`<div class="le-grids" style="margin-top:8px">`;
   ctx.grids.forEach(([n,c])=>{
     const chips=aboard(n), load=gLoad(n), over=load>c;
-    h+=`<div class="le-grid${over?" over":""}" ondragover="leOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="leDrop(event,'${eid}','${n}')" onclick="leGridClick('${eid}','${n}')">`+
-       `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700"><span>${n}</span><span style="color:${over?"var(--red)":"var(--text-dim)"}">${load}/${c}</span></div>`+
+    // the grid name travels in a data attribute: it is the player's own text, so never code
+    const drop=VIEW?"":` ondragover="leOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="leDrop(event,'${eid}',this.dataset.grid)" onclick="leGridClick('${eid}',this.dataset.grid)"`;
+    h+=`<div class="le-grid${over?" over":""}" data-grid="${pkEsc(n)}"${drop}>`+
+       `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700"><span>${pkEsc(n)}</span><span style="color:${over?"var(--red)":"var(--text-dim)"}">${load}/${c}</span></div>`+
        `<div class="le-bar${over?" over":""}"><span style="width:${Math.min(100,Math.round(load/c*100))}%"></span></div>`+
        `<div class="flex-badges" style="margin-top:6px">`+(chips.length?chips.map(it=>chipHTML(ctx,it)).join(""):`<span style="font-size:11px;color:var(--text-dim)">empty${vs!=null?" here":""}</span>`)+`</div></div>`;
   });
   h+=`</div></div>`;
   return h;
 }
-function stopsHTML(stops, color, order){
-  let html="";
+// the start, every stop with cargo to move, and the stops you added yourself
+const shownStop=(st,order)=>st.s===0 || st.pulls.length>0 || st.loads.length>0 || !!(order && order[st.s] && order[st.s].added);
+function stopsHTML(ctx, stops){
+  const {eid, color, order}=ctx, {offset, done}=progressFor(ctx);
+  let html="", k=-1;
   stops.forEach(st=>{
     const grpPull={}, grpLoad={};
     st.pulls.forEach(it=>{(grpPull[it.grid]=grpPull[it.grid]||[]).push(it);});
     st.loads.forEach(it=>{(grpLoad[it.grid]=grpLoad[it.grid]||[]).push(it);});
     const idle=!st.pulls.length && !st.loads.length, yours=order && order[st.s] && order[st.s].added;
-    if(idle && !yours && st.s!==0) return;
+    if(!shownStop(st,order)) return;
+    const n=offset+(++k), isDone=n<done, isNext=done>0 && n===done;
     const jumped=st.s>0 && leg(stops[st.s-1].loc, st.loc).jumps>0, here=positionOf(st.loc);
-    html+=`<div class="panel"><div class="stop-name">Stop ${st.s+1} — ${pkEsc(st.loc)}`+
-      (jumped&&here?` <span class="pill mixed">jump to ${LOCATION_DATA.systems[here.sys]}</span>`:"")+`</div>`;
-    Object.keys(grpPull).sort().forEach(g=>{ html+=`<div class="action">Pull off <b>${g}</b>:</div><div class="flex-badges">`+merge(grpPull[g]).map(it=>badge(it,color)).join("")+`</div>`; });
-    Object.keys(grpLoad).sort().forEach(g=>{ html+=`<div class="action">Load onto <b>${g}</b>:</div><div class="flex-badges">`+merge(grpLoad[g]).map(it=>badge(it,color)).join("")+`</div>`; });
+    html+=`<div class="panel stop${isDone?" done":""}${isNext?" next":""}${VIEW?" viewing":""}" data-stop="${k}">`+
+      `<div class="stop-head"><div class="stop-name">${isDone?"✓ ":""}Stop ${st.s+1} — ${pkEsc(st.loc)}`+
+      (jumped&&here?` <span class="pill mixed">jump to ${LOCATION_DATA.systems[here.sys]}</span>`:"")+
+      (isNext?`<span class="pill clean">next</span>`:"")+`</div>`+
+      (VIEW?"":`<button type="button" class="noprint stop-tick" onclick="stopToggle('${eid}',${k})">${isDone?"Undo":"Done"}</button>`)+
+      `</div><div class="stop-body">`;
+    Object.keys(grpPull).sort().forEach(g=>{ html+=`<div class="action">Pull off <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+merge(grpPull[g]).map(it=>badge(it,color)).join("")+`</div>`; });
+    Object.keys(grpLoad).sort().forEach(g=>{ html+=`<div class="action">Load onto <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+merge(grpLoad[g]).map(it=>badge(it,color)).join("")+`</div>`; });
     if(idle && yours) html+=`<div class="action">Your stop: nothing to load or unload</div>`;
-    html+=`</div>`;
+    html+=`</div></div>`;
   });
   return html;
 }
@@ -1433,12 +1475,12 @@ function ledgerHTML(stacks, itemCount){
   return `<details class="panel"><summary>Delivery ledger (${stacks.length} grid placements${stacks.length!==itemCount?`, from ${itemCount} mission stacks`:""})</summary>`+
     `<table class="ledger"><tr><th>Mission</th><th>Commodity</th><th>SCU</th><th>Destination</th><th>Grid</th><th>Load</th><th>Pull</th></tr>`+
     stacks.slice().sort((a,b)=>a.pull_stop-b.pull_stop || a.grid.localeCompare(b.grid)).map(it=>
-      `<tr><td>${it.mission}</td><td>${it.commodity}${it._splitLabel||""}</td><td>${it.scu}</td><td>${it.dest}</td><td>${it.grid}</td><td>Stop ${it.load_stop+1}</td><td>Stop ${it.pull_stop+1}</td></tr>`).join("")+
+      `<tr><td>${it.mission}</td><td>${pkEsc(it.commodity)}${it._splitLabel||""}</td><td>${it.scu}</td><td>${pkEsc(it.dest)}</td><td>${pkEsc(it.grid)}</td><td>Stop ${it.load_stop+1}</td><td>Stop ${it.pull_stop+1}</td></tr>`).join("")+
     `</table></details>`;
 }
 
 // editor interaction handlers
-function refreshTrip(eid){ const el=document.getElementById("trip-"+eid); if(el){ el.innerHTML=tripInner(EDIT[eid]); hydrateRoute(el); } }
+function refreshTrip(eid){ const el=document.getElementById("trip-"+eid); if(el){ el.innerHTML=tripInner(EDIT[eid]); hydrateRoute(el); scheduleSave(); } }
 function leViewStop(eid,v){ EDIT[eid].viewStop=(v===""?null:+v); refreshTrip(eid); }
 function leReset(eid){ const c=EDIT[eid];
   try{ const res=plan(c.grids, c.route, c.origItems); c.stacks=res.items; c.autoGrid={}; res.items.forEach(it=>c.autoGrid[it._id]=it.grid); }
@@ -1560,7 +1602,7 @@ const moveStop=(order,from,to)=>{ const next=order.slice(); next.splice(to,0,...
 function routeEditorHTML(ctx){
   const {eid, route, order, autoRoute, origItems:items}=ctx;
   const cap=ctx.grids.reduce((a,g)=>a+g[1],0), acts=stopActions(route,items);
-  const custom=!!ROUTE_ORDERS[ctx.trip];
+  const custom=!!ROUTE_ORDERS[ctx.trip] && !VIEW;
   let compare="";
   if(custom){
     const mine=routeTotals(route), auto=routeTotals(autoRoute);
@@ -1580,14 +1622,15 @@ function routeEditorHTML(ctx){
       return `<button class="${why?"blocked":""}" data-rt="${act}${i}" aria-label="${title} ${pkEsc(stop.loc)}" title="${pkEsc(why||title)}" `+
         (j===null ? `onclick="routeRemove('${eid}',${i})"` : `onclick="routeMove('${eid}',${i},${j},'${act}')"`)+`>${label}</button>`;
     };
-    h+=`<div class="rt-row"`+(i?` draggable="true" ondragstart="routeDrag(event,'${eid}',${i})" ondragover="routeOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="routeDrop(event,'${eid}',${i})"`:"")+`>`+
+    h+=`<div class="rt-row"`+(i&&!VIEW?` draggable="true" ondragstart="routeDrag(event,'${eid}',${i})" ondragover="routeOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="routeDrop(event,'${eid}',${i})"`:"")+`>`+
       `<span class="rt-num">${i+1}</span><div class="rt-main"><div class="rt-name">${pkEsc(stop.loc)}`+
       (i?"":`<span class="pill">start</span>`)+(stop.added?`<span class="pill">your stop</span>`:"")+
       (positionOf(stop.loc)?"":`<span class="pill mixed">unknown place</span>`)+`</div>`+
       `<div class="rt-acts">${doing.join(" · ")||"nothing to load or unload"} · ${a.aboard}/${cap} SCU aboard</div></div>`+
-      `<div class="rt-btns">${button("up","↑","Move up",i-1)}${button("down","↓","Move down",i+1)}`+
-      (stop.added||idle ? button("remove","✕","Remove",null) : `<button disabled aria-hidden="true">✕</button>`)+`</div></div>`;
+      (VIEW?"":`<div class="rt-btns">${button("up","↑","Move up",i-1)}${button("down","↓","Move down",i+1)}`+
+      (stop.added||idle ? button("remove","✕","Remove",null) : `<button disabled aria-hidden="true">✕</button>`)+`</div>`)+`</div>`;
   });
+  if(VIEW) return h+`</div>`;
   if(ctx.routeMsg) h+=`<div class="rt-msg${ctx.routeMsg.bad?" bad":""}" role="status">${pkEsc(ctx.routeMsg.text)}</div>`;
   return h+`<div class="rt-addrow"><input type="text" class="rt-add" aria-label="Stop to add"><button onclick="routeAdd('${eid}')">+ Add stop</button></div></div>`;
 }
@@ -1642,11 +1685,10 @@ function routeDrop(ev,eid,to){
 }
 // Re-plans after a route change without moving the page or closing what was open.
 function redraw(trip, message, focus){
-  const kept={};
-  Object.values(EDIT).forEach(c=>kept[c.trip]={pk:c.pk, expanded:c.expanded,
-    pins:[...c.pinned].map(id=>c.stacks.find(w=>w._id===id)).map(it=>({uid:it._uid, scu:it.scu, grid:it.grid}))});
+  const ui={};
+  Object.values(EDIT).forEach(c=>ui[c.trip]={pk:c.pk, expanded:c.expanded});
   const y=window.scrollY;
-  draw(kept);
+  draw({ui, edits:handEdits()});
   const c=Object.values(EDIT).find(c=>c.trip===trip);
   if(!c) return;
   if(message) routeSay(c.eid,message);
@@ -1655,22 +1697,37 @@ function redraw(trip, message, focus){
   if(el) el.focus({preventScroll:true});
 }
 
+// Everything a plan is made from. Saved and shared hauls keep exactly this.
+function readInputs(){
+  const {ship, module}=readSetup();
+  return {ship, module, grids:parseGrids(document.getElementById("grids").value),
+          start:document.getElementById("start").value.trim(), missions:document.getElementById("missions").value};
+}
+function planFrom(inputs){
+  const {items, missions}=parseMissions(inputs.missions);
+  // tag each input stack so we can reconcile the plan against it later
+  items.forEach((it,i)=>it._uid=i);
+  const startLoc=normalizeLoc(inputs.start||items[0].pickup);
+  return {inputs, grids:inputs.grids, items, missions, startLoc};
+}
 function run(){
   const out=document.getElementById("out");
   try{
-    const grids=parseGrids(document.getElementById("grids").value);
-    const {items, missions}=parseMissions(document.getElementById("missions").value);
-    // tag each input stack so we can reconcile the plan against it later
-    items.forEach((it,i)=>it._uid=i);
-    const startLoc=normalizeLoc(document.getElementById("start").value.trim()||items[0].pickup);
-    PLAN={grids, items, missions, startLoc};
-    draw();
+    const edits=handEdits();                      // read these before the old plan goes
+    const inputs=readInputs();
+    const same=!!PLAN && JSON.stringify(inputs)===JSON.stringify(PLAN.inputs);
+    PLAN=planFrom(inputs);
+    document.getElementById("haul-note").textContent="";
+    draw({edits, exact:same, strict:true});
   }catch(e){
-    out.innerHTML=`<div class="err"><b>Couldn't build the plan:</b><br>${e.message}</div>`;
+    out.innerHTML=`<div class="err"><b>Couldn't build the plan:</b><br>${pkEsc(e.message)}</div>`;
   }
 }
 
-function draw(kept={}){
+// `edits` is the hand-placed cargo to put back. `exact` means the inputs haven't changed, so the
+// layout returns as it was; otherwise only what you placed yourself is kept and the rest is
+// arranged around it. `strict` drops placements that would make the new plan unflyable.
+function draw({ui={}, edits=null, exact=false, strict=false}={}){
   const out=document.getElementById("out");
   try{
     const {grids, items, missions, startLoc}=PLAN;
@@ -1678,14 +1735,18 @@ function draw(kept={}){
     const shipCap=grids.reduce((a,b)=>a+b[1],0);
     const total=items.reduce((a,b)=>a+b.scu,0);
     Object.keys(EDIT).forEach(id=>delete EDIT[id]);
+    const job={list:edits?edits.list.slice():[], exact, strict, dropped:[], regrid:false};
+    if(job.list.length && edits.grids!==gridKey(grids)){
+      job.regrid=job.list.some(e=>e[8]); job.list=[];
+    }
 
-    let html="";
+    let html=`<div id="plan-notes"></div>`;
     // parse sanity check — flag stations that didn't resolve (typos / unknown names)
     const warns=checkParsing(items);
-    if(warns.length) html+=`<div class="panel" style="background:var(--gold-dim);border-color:var(--gold);color:var(--gold)"><b>Heads up (${warns.length}):</b><br>`+warns.map(w=>"• "+w).join("<br>")+`</div>`;
+    if(warns.length) html+=`<div class="panel" style="background:var(--gold-dim);border-color:var(--gold);color:var(--gold)"><b>Heads up (${warns.length}):</b><br>`+warns.map(w=>"• "+pkEsc(w)).join("<br>")+`</div>`;
     // legend (shared across trips) — include each mission's payout when given
     html+=`<div class="panel"><b>Missions</b><div class="flex-badges" style="margin-top:6px">`+
-      missions.map(m=>`<span class="badge" style="background:${color[m.code]}">${m.code} — ${m.label}${m.reward?` · ${aUEC(m.reward)}`:""}</span>`).join("")+`</div></div>`;
+      missions.map(m=>`<span class="badge" style="background:${color[m.code]}">${m.code} — ${pkEsc(m.label)}${m.reward?` · ${aUEC(m.reward)}`:""}</span>`).join("")+`</div></div>`;
 
     // payout summary — only shown if at least one mission has a reward
     const totalReward=missions.reduce((a,m)=>a+(m.reward||0),0);
@@ -1695,7 +1756,7 @@ function draw(kept={}){
         `<b style="color:var(--green)">Payout</b> &middot; <span style="font-size:18px;font-weight:800;color:var(--green)">${aUEC(totalReward)}</span>`+
         `<span style="font-size:12px;color:var(--text-dim)"> across ${withPay} contract${withPay!==1?"s":""}${withPay<missions.length?` (${missions.length-withPay} with no reward listed)`:""}`+
         ` &middot; ${aUEC(totalReward/total)}/SCU</span>`+
-        `<div style="margin-top:8px"><button onclick="logEarnings(${totalReward})">Add to earnings log ↓</button></div></div>`;
+        (VIEW?"":`<div style="margin-top:8px"><button onclick="logEarnings(${totalReward})">Add to earnings log ↓</button></div>`)+`</div>`;
     }
 
     let trips;
@@ -1703,8 +1764,8 @@ function draw(kept={}){
       const auto=dedupeConsec(twoOpt(greedyRoute(items, startLoc), items));
       trips=[routeTrip(grids, items, startLoc, auto, null, 0)];
       const recon=reconcile(items, trips);
-      if(recon.length) html+=`<div class="err"><b>Integrity check failed (${recon.length}) — do not fly this:</b><br>`+recon.map(e=>"• "+e).join("<br>")+`</div>`;
-      html+=renderTrip(grids, trips[0], 0, color, null, missions, kept[0]);
+      if(recon.length) html+=`<div class="err"><b>Integrity check failed (${recon.length}) — do not fly this:</b><br>`+recon.map(e=>"• "+pkEsc(e)).join("<br>")+`</div>`;
+      html+=renderTrip(grids, trips[0], 0, color, null, missions, ui[0], job);
     } else {
       // Doesn't fit in one trip — auto-split into flyable round trips, each with its own route.
       trips=buildTrips(items, grids, startLoc, (batch, auto, res, n)=>routeTrip(grids, batch, auto[0], auto, res, n));
@@ -1713,21 +1774,26 @@ function draw(kept={}){
       if(!recon.length && !tripErrs){
         html+=`<div class="ok"><b>All checks passed across all ${trips.length} trips.</b> ${items.length} delivery stacks, each shipped in exactly one trip, every SCU accounted for, no grid ever over capacity.</div>`;
       } else {
-        if(recon.length) html+=`<div class="err"><b>Whole-haul integrity check failed (${recon.length}) — do not fly this:</b><br>`+recon.map(e=>"• "+e).join("<br>")+`</div>`;
+        if(recon.length) html+=`<div class="err"><b>Whole-haul integrity check failed (${recon.length}) — do not fly this:</b><br>`+recon.map(e=>"• "+pkEsc(e)).join("<br>")+`</div>`;
         if(tripErrs) html+=`<div class="err"><b>${tripErrs} problem(s) inside individual trips — do not fly this.</b></div>`;
       }
       html+=`<div class="panel"><b>${total} SCU across ${items.length} delivery stacks won't fit in one ${shipCap} SCU trip.</b> Auto-split into ${trips.length} round trips (largest stacks first, packed to fill each trip). Each trip has its own stop order that you can change; which cargo goes on which trip is decided automatically.</div>`;
       trips.forEach((t,i)=>{
-        html+=renderTrip(grids, t, i, color, `Trip ${i+1} of ${trips.length} (${t.items.reduce((a,b)=>a+b.scu,0)} SCU)`, missions, kept[i]);
+        html+=renderTrip(grids, t, i, color, `Trip ${i+1} of ${trips.length} (${t.items.reduce((a,b)=>a+b.scu,0)} SCU)`, missions, ui[i], job);
       });
     }
     Object.keys(ROUTE_ORDERS).filter(n=>n>=trips.length).forEach(n=>delete ROUTE_ORDERS[n]);
+    job.dropped.push(...job.list.filter(e=>e && (job.exact || e[8])));   // nothing left to put these on
 
     out.innerHTML=html;
     hydrateRoute(out);
+    DRAWN=job;
+    paintNotes();
   }catch(e){
-    out.innerHTML=`<div class="err"><b>Couldn't build the plan:</b><br>${e.message}</div>`;
+    Object.keys(EDIT).forEach(id=>delete EDIT[id]);      // a half-drawn plan isn't one to keep
+    out.innerHTML=`<div class="err"><b>Couldn't build the plan:</b><br>${pkEsc(e.message)}</div>`;
   }
+  scheduleSave();
 }
 
 // merge stacks with same mission+commodity (same grid already, same dest-area) into one summed badge
@@ -2172,13 +2238,15 @@ function addGridRow(name,cap,locked){
   row.className="grow"; if(locked) row.dataset.locked="1";
   row.style.cssText="display:flex;gap:6px;align-items:center;margin-bottom:6px";
   row.innerHTML=
-    `<input type="text" class="g-name" value="${name||""}" style="flex:1;min-width:70px" title="grid name">`+
+    `<input type="text" class="g-name" style="flex:1;min-width:70px" title="grid name">`+
     `<span style="color:var(--text-dim)">=</span>`+
-    `<input type="number" class="g-cap" min="0" value="${cap!==""&&cap!=null?cap:""}" placeholder="SCU" style="width:96px">`+
+    `<input type="number" class="g-cap" min="0" placeholder="SCU" style="width:96px">`+
     `<button type="button" title="remove this grid" onclick="this.parentNode.remove();bumpGridCount();redistribute()">✕</button>`;
   wrap.appendChild(row);
+  row.querySelector(".g-name").value=name||"";
   row.querySelector(".g-name").addEventListener("input",syncRowsToText);
   const capEl=row.querySelector(".g-cap");
+  capEl.value=cap!==""&&cap!=null?cap:"";
   // Editing a capacity "pins" that grid; the others re-split the remaining SCU around it.
   capEl.addEventListener("input",()=>{ row.dataset.locked = capEl.value.trim()?"1":""; redistribute(); });
 }
@@ -2866,6 +2934,404 @@ function initLogImport(){
   });
 }
 
+// ── Keep and share the haul ──
+// One "haul" is the inputs a plan is made from (ship setup, grids, start, mission text), plus
+// your stop order, hand-placed cargo and ticked-off stops. The plan itself is never stored: it is
+// rebuilt from these. The same object is autosaved in this browser and packed into share links.
+const HAUL_KEY="sc-haul-v1", HAUL_TTL_MS=12*60*60*1000, NAME_KEY="sc-share-name";
+const SHARE_HOME="https://lordalexander-sir.github.io/sc-cargo-planner/";   // used when this copy isn't on the web
+const EMPTY_PLAN_HTML='<div class="panel" style="color:var(--muted)">Add your missions above (paste, build by hand, or have an AI transcribe screenshots), then press <b>Build plan</b>.</div>';
+let VIEW=false;              // looking at someone else's shared plan: read-only, never saved
+let AUTOSAVE=false, SAVE_TIMER=0, SAVED_TEXT="", HAUL_STARTED=0;
+let HAND={grids:"", list:[]};   // hand-placed cargo, see editsOf
+let PROGRESS=[];                // fingerprints of the stops ticked off, in flying order
+let DRAWN=null;                 // what the last draw couldn't put back
+
+// ---- hand-placed cargo ----
+// One entry per stack that isn't where the planner would put it, or that you placed yourself:
+// [mission, commodity, pickup, destination, delivery SCU, this piece's SCU, grid, automatic grid, 1 if you placed it]
+// Missions are matched by label, so entries survive adding or removing other missions.
+const gridKey=grids=>JSON.stringify(grids);
+const missionLabel=(ctx,code)=>{ const m=ctx.missions.find(m=>m.code===code); return m?m.label:code; };
+function editKey(ctx,stack){
+  const item=ctx.origItems.find(it=>it._uid===stack._uid) || stack;
+  return [missionLabel(ctx,stack.mission), stack.commodity, stack.pickup, stack.dest, item.scu];
+}
+function editsOf(ctx){
+  if(ctx.fail) return ctx.held;                 // this order can't be arranged: keep them for later
+  return ctx.stacks.filter(w=>ctx.pinned.has(w._id) || ctx.autoGrid[w._id]!==w.grid)
+    .map(w=>[...editKey(ctx,w), w.scu, w.grid, ctx.autoGrid[w._id], ctx.pinned.has(w._id)?1:0]);
+}
+function handEdits(){
+  const trips=Object.values(EDIT);
+  if(trips.length) HAND={grids:gridKey(trips[0].grids), list:trips.flatMap(editsOf)};
+  return HAND;
+}
+// Puts back whatever in job.list belongs to this trip, taking those entries out of the list.
+function applyEdits(ctx, job){
+  const keys=ctx.stacks.map(w=>JSON.stringify(editKey(ctx,w))), taken=new Set(), placed=[];
+  job.list.forEach((e,i)=>{
+    if(!e || !(job.exact || e[8])) return;
+    const key=JSON.stringify(e.slice(0,5));
+    if(ctx.fail){ if(keys.includes(key)){ ctx.held.push(e); job.list[i]=null; } return; }
+    const same=ctx.stacks.filter((w,x)=>!taken.has(w) && w.scu===e[5] && keys[x]===key);
+    const w=same.find(w=>ctx.autoGrid[w._id]===e[7]) || same[0];
+    if(!w || !ctx.grids.some(g=>g[0]===e[6])) return;
+    taken.add(w); job.list[i]=null; placed.push(e);
+    w.grid=e[6];
+    if(e[8]) ctx.pinned.add(w._id);
+  });
+  if(job.exact || !ctx.pinned.size) return;
+  arrange(ctx);
+  if(job.strict && simulate(ctx.grids, ctx.route, ctx.stacks).errors.length){
+    ctx.stacks.forEach(w=>w.grid=ctx.autoGrid[w._id]);
+    ctx.pinned.clear();
+    job.dropped.push(...placed);
+  }
+}
+
+// ---- ticked-off stops ----
+function fingerprint(text){
+  let h=2166136261;
+  for(let i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=Math.imul(h,16777619); }
+  return (h>>>0).toString(36);
+}
+// What makes a stop "the same stop": where it is and what moves there. Not which grid it's in.
+function tripPrints(ctx){
+  if(ctx.fail) return ["-"];                    // nothing past an unflyable trip counts as done
+  const cargo=list=>{
+    const sum=new Map();
+    list.forEach(it=>{ const k=JSON.stringify([missionLabel(ctx,it.mission), it.commodity, it.pickup, it.dest]); sum.set(k,(sum.get(k)||0)+it.scu); });
+    return [...sum].sort();
+  };
+  return simulate(ctx.grids, ctx.route, ctx.stacks).stops.filter(st=>shownStop(st,ctx.order))
+    .map(st=>fingerprint(JSON.stringify([ctx.trip, st.loc, cargo(st.loads), cargo(st.pulls)])));
+}
+const tripsInOrder=()=>Object.values(EDIT).sort((a,b)=>a.trip-b.trip);
+// how many stops, from the first, still match what was ticked off
+function doneCount(prints){ let n=0; while(n<prints.length && prints[n]===PROGRESS[n]) n++; return n; }
+function progressFor(ctx){
+  const before=tripsInOrder().filter(c=>c.trip<ctx.trip).flatMap(tripPrints);
+  return {offset:before.length, done:doneCount(before.concat(tripPrints(ctx)))};
+}
+// Ticking a stop also ticks every stop before it; undoing one unticks everything after it.
+function stopToggle(eid,k){
+  const trips=tripsInOrder(), prints=trips.flatMap(tripPrints);
+  const i=trips.filter(c=>c.trip<EDIT[eid].trip).flatMap(tripPrints).length+k;
+  PROGRESS=prints.slice(0, i<doneCount(prints) ? i : i+1);
+  const card=()=>document.querySelector(`#trip-${eid} [data-stop="${k}"]`);
+  const top=card().getBoundingClientRect().top;
+  trips.forEach(c=>refreshTrip(c.eid));
+  paintNotes();
+  window.scrollBy(0, card().getBoundingClientRect().top-top);     // the card you tapped stays put
+  card().querySelector(".stop-tick").focus({preventScroll:true});
+  saveHaul();
+}
+
+function paintNotes(){
+  const box=document.getElementById("plan-notes");
+  if(!box || !DRAWN) return;
+  const notes=[];
+  if(DRAWN.regrid) notes.push("Your cargo grids changed, so the cargo you placed by hand was arranged automatically.");
+  if(DRAWN.dropped.length){
+    const what=DRAWN.dropped.map(e=>`${e[5]} SCU ${e[1]} to ${e[3]}`);
+    notes.push(`Hand-placed cargo that no longer fits this plan was arranged automatically: ${what.slice(0,4).join("; ")}${what.length>4?`; and ${what.length-4} more`:""}.`);
+  }
+  const prints=tripsInOrder().flatMap(tripPrints), done=doneCount(prints);
+  if(prints.length && done<PROGRESS.length)
+    notes.push(`The plan changed since you ticked off your stops. ${done?`The first ${done} still match${done===1?"es":""}; the rest are unticked.`:"They are all unticked."} Tick the ones you've done again.`);
+  if(VIEW && notes.length) notes.splice(0,notes.length,"This copy of the planner arranged part of the plan differently from the sender's. Check with them before you rely on it.");
+  box.innerHTML=notes.map(n=>`<div class="plan-note">${pkEsc(n)}</div>`).join("");
+}
+
+// ---- the form's ship setup ----
+function readSetup(){
+  const opt=document.getElementById("ship-select").selectedOptions[0];
+  const ship=(opt&&opt.dataset.name)||"";
+  return {ship, module: ship&&opt.dataset.modular ? savedModule(ship) : "",
+    count:document.getElementById("grid-count").value,
+    rows:[...document.querySelectorAll("#grid-rows .grow")].map(r=>[r.querySelector(".g-name").value, r.querySelector(".g-cap").value, r.dataset.locked?1:0]),
+    text:document.getElementById("grids").value};
+}
+// Puts the saved grids back as they were, not as today's ship data has them. Returns false if
+// the saved ship is no longer listed.
+function applySetup(setup){
+  const sel=document.getElementById("ship-select");
+  const opt=setup.ship ? [...sel.options].find(o=>o.dataset.name===setup.ship) : null;
+  sel.selectedIndex=opt ? opt.index : 0;
+  if(opt && opt.dataset.modular && Object.keys(MODULAR[setup.ship].modules).includes(setup.module)) LOADOUT[setup.ship]=setup.module;
+  syncModuleBar(); syncShipSearch();
+  syncGridHint(opt && !opt.dataset.modular ? opt.dataset.layout : undefined);
+  document.getElementById("grid-rows").innerHTML="";
+  setup.rows.forEach(([name,cap,locked])=>addGridRow(name,cap,locked));
+  document.getElementById("grid-count").value=setup.count;
+  document.getElementById("grids").value=setup.text;
+  checkGridSum();
+  return !setup.ship || !!opt;
+}
+
+// ---- reading saved and shared data ----
+// Neither is trusted: a link can say anything, so every field is checked before use.
+const asText=(v,max)=>typeof v==="string" ? v.slice(0,max) : "";
+const asList=(v,max)=>Array.isArray(v) ? v.slice(0,max) : [];
+const isCount=v=>Number.isInteger(v) && v>=0 && v<=1000000;
+const cleanGrids=v=>asList(v,60).filter(g=>Array.isArray(g) && typeof g[0]==="string" && g[0].trim() && g[0].length<=60 && !(g[0] in Object.prototype) && isCount(g[1]))
+  .map(g=>[g[0],g[1]]);
+const cleanStops=v=>asList(v,200).filter(s=>Array.isArray(s) && typeof s[0]==="string" && s[0].trim()).map(s=>[s[0].slice(0,120), s[1]?1:0]);
+const cleanEdits=v=>asList(v,600).filter(e=>Array.isArray(e) && e.length===9 && [0,1,2,3,6,7].every(i=>typeof e[i]==="string" && e[i].length<=200) && isCount(e[4]) && isCount(e[5]))
+  .map(e=>[...e.slice(0,8), e[8]?1:0]);
+const cleanDone=v=>asList(v,1000).filter(s=>typeof s==="string" && s.length<=12);
+const toStops=list=>list.map(([loc,added])=>routeStop(loc,!!added));
+const fromStops=list=>list.map(s=>[s.loc, s.added?1:0]);
+
+function cleanSaved(o){
+  const setup=o.setup||{}, built=o.built, routes={};
+  Object.entries(o.routes||{}).slice(0,60).forEach(([n,stops])=>{ if(/^\d+$/.test(n)) routes[n]=toStops(cleanStops(stops)); });
+  return {saved:+o.saved||0, started:+o.started||0,
+    setup:{ship:asText(setup.ship,100), module:asText(setup.module,100), count:asText(setup.count,6), text:asText(setup.text,5000),
+      rows:asList(setup.rows,60).filter(Array.isArray).map(r=>[asText(r[0],60), asText(r[1],12), r[2]?1:0])},
+    start:asText(o.start,200), missions:asText(o.missions,200000),
+    built:built ? {ship:asText(built.ship,100), module:asText(built.module,100), grids:cleanGrids(built.grids), start:asText(built.start,200), missions:asText(built.missions,200000)} : null,
+    routes, edits:{grids:asText(o.edits&&o.edits.grids,5000), list:cleanEdits(o.edits&&o.edits.list)}, done:cleanDone(o.done)};
+}
+
+// ---- autosave and restore ----
+function haulData(){
+  const routes={};
+  Object.entries(ROUTE_ORDERS).forEach(([n,order])=>routes[n]=fromStops(order));
+  return {setup:readSetup(), start:document.getElementById("start").value, missions:document.getElementById("missions").value,
+          built:PLAN?PLAN.inputs:null, routes, edits:handEdits(), done:PROGRESS};
+}
+function haulNote(text){ document.getElementById("haul-note").textContent=text; }
+function saveHaul(){
+  clearTimeout(SAVE_TIMER);
+  if(!AUTOSAVE) return;
+  const data=haulData(), text=JSON.stringify(data);
+  if(text===SAVED_TEXT) return;                 // only a real change restarts the 12 hours
+  SAVED_TEXT=text;
+  if(!HAUL_STARTED && (data.missions.trim()||data.start.trim())) HAUL_STARTED=Date.now();
+  try{ localStorage.setItem(HAUL_KEY, JSON.stringify({v:1, started:HAUL_STARTED, saved:Date.now(), ...data})); }
+  catch(e){ haulNote("This browser isn't letting the planner save, so a refresh will lose this haul."); }
+  if(!document.getElementById("share-box").hidden) refreshShare("The plan changed: copy the link again.");
+}
+function scheduleSave(){
+  if(!AUTOSAVE) return;
+  clearTimeout(SAVE_TIMER); SAVE_TIMER=setTimeout(saveHaul,250);
+}
+function loadHaul(){
+  try{ const o=JSON.parse(localStorage.getItem(HAUL_KEY)); return o && o.v===1 ? cleanSaved(o) : null; }
+  catch(e){ return null; }
+}
+const hasHaul=h=>!!(h.missions.trim() || h.start.trim() || h.built);
+function restoreHaul(){
+  const saved=loadHaul();
+  if(!saved) return false;
+  const known=applySetup(saved.setup);
+  const lost=known?"":` ${saved.setup.ship} is no longer listed, so check your ship; your grids were kept.`;
+  document.getElementById("out").innerHTML=EMPTY_PLAN_HTML;
+  if(Date.now()-saved.saved>HAUL_TTL_MS){        // missions don't outlast a play session
+    if(hasHaul(saved)) haulNote("Your last haul was more than 12 hours old, so it was cleared. Your ship setup was kept."+lost);
+    else if(lost) haulNote(lost.trim());
+    return true;
+  }
+  document.getElementById("start").value=saved.start;
+  document.getElementById("missions").value=saved.missions;
+  HAUL_STARTED=saved.started; HAND=saved.edits; PROGRESS=saved.done;
+  Object.assign(ROUTE_ORDERS, saved.routes);
+  if(saved.built){
+    try{ PLAN=planFrom(saved.built); draw({edits:HAND, exact:true}); }
+    catch(e){ document.getElementById("out").innerHTML=`<div class="err"><b>Couldn't rebuild your saved plan:</b><br>${pkEsc(e.message)}</div>`; }
+  }
+  if(hasHaul(saved)) haulNote(`Picked up where you left off (saved ${new Date(saved.saved).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}).`+lost);
+  else if(lost) haulNote(lost.trim());
+  SAVED_TEXT=JSON.stringify(haulData());         // restoring isn't a change
+  const next=document.querySelector("#out .stop.next");
+  history.scrollRestoration=next?"manual":"auto";
+  if(next){                                      // reopen at the current stop
+    requestAnimationFrame(()=>next.scrollIntoView({block:"start"}));
+  }
+  return true;
+}
+function newHaul(){
+  if(hasHaul(haulData()) && !confirm("Start a new haul? This clears the missions, plan, route changes and ticked stops. Your ship setup and earnings log stay.")) return;
+  document.getElementById("missions").value="";
+  document.getElementById("start").value="";
+  PLAN=null; DRAWN=null; HAUL_STARTED=0; PROGRESS=[]; HAND={grids:"", list:[]};
+  Object.keys(EDIT).forEach(id=>delete EDIT[id]);
+  Object.keys(ROUTE_ORDERS).forEach(n=>delete ROUTE_ORDERS[n]);
+  document.getElementById("out").innerHTML=EMPTY_PLAN_HTML;
+  document.getElementById("share-box").hidden=true;
+  haulNote("");
+  logRefreshCards();
+  saveHaul();
+}
+
+// ---- share links ----
+// The haul travels inside the link, after #plan=, so no server ever receives it.
+const toBase64Url=bytes=>{ let s=""; for(let i=0;i<bytes.length;i+=8192) s+=String.fromCharCode(...bytes.subarray(i,i+8192)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+const fromBase64Url=text=>Uint8Array.from(atob(text.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
+async function squeeze(bytes, Stream, limit){
+  const reader=new Blob([bytes]).stream().pipeThrough(new Stream("deflate-raw")).getReader(), chunks=[];
+  let size=0;
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done) break;
+    size+=value.length;
+    if(size>limit){ reader.cancel(); throw new Error("too big"); }
+    chunks.push(value);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+const LINK_LIMIT=400000;                         // far beyond any real haul
+async function packPlan(haul){
+  const bytes=new TextEncoder().encode(JSON.stringify(haul));
+  if(window.CompressionStream){
+    try{ return "z."+toBase64Url(await squeeze(bytes, CompressionStream, LINK_LIMIT)); }catch(e){}
+  }
+  return "j."+toBase64Url(bytes);
+}
+const linkError=message=>Object.assign(new Error(message),{forPlayer:true});
+async function unpackPlan(text){
+  const kind=text.slice(0,2), body=text.slice(2).replace(/[^A-Za-z0-9_-]/g,"");
+  if((kind!=="z."&&kind!=="j.") || body.length>LINK_LIMIT) throw new Error("not a plan");
+  let bytes=fromBase64Url(body);
+  if(kind==="z."){
+    if(!window.DecompressionStream) throw linkError("This browser is too old to open share links. Try an up-to-date Chrome, Edge, Firefox or Safari.");
+    bytes=await squeeze(bytes, DecompressionStream, LINK_LIMIT);
+  }
+  const o=JSON.parse(new TextDecoder().decode(bytes));
+  if(o && o.v>1) throw linkError("This link was made by a newer version of the planner. Reload the page to get the latest one.");
+  const grids=cleanGrids(o&&o.grids), missions=asText(o&&o.missions,20000);
+  if(!o || o.v!==1 || !grids.length || !missions.trim()) throw new Error("not a plan");
+  return {by:asText(o.by,40).trim(), at:Number.isFinite(o.at)?o.at:0, ship:asText(o.ship,100), module:asText(o.module,100),
+    grids, start:asText(o.start,200), missions,
+    routes:asList(o.routes,60).map(r=>[r&&r[0]?1:0, cleanStops(r&&r[1])]), edits:cleanEdits(o.edits), done:cleanDone(o.done)};
+}
+function shareData(by){
+  const trips=tripsInOrder(), {ship, module, grids, start, missions}=PLAN.inputs;
+  const prints=trips.flatMap(tripPrints);
+  return {v:1, by, at:Date.now(), ship, module, grids, start, missions,
+    // every trip's stop order, so the viewer sees yours even if their station data is newer
+    routes:trips.map(c=>[ROUTE_ORDERS[c.trip]?1:0, fromStops(c.order.slice(1))]),
+    edits:handEdits().list, done:prints.slice(0,doneCount(prints))};
+}
+function shareBase(){
+  const web=/^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname);
+  return web ? location.origin+location.pathname : SHARE_HOME;
+}
+let SHARE_SEQ=0;
+async function refreshShare(lead){
+  const note=document.getElementById("share-note"), link=document.getElementById("share-link");
+  const ready=!!PLAN && Object.keys(EDIT).length>0;
+  document.getElementById("share-fields").hidden=!ready;
+  if(!ready){ link.value=""; note.textContent="Build a plan first, then share it."; return false; }
+  const seq=++SHARE_SEQ;
+  if(PLAN.inputs.missions.length>20000){ link.value=""; note.textContent="This mission list is too long to fit in a link."; return false; }
+  const packed=await packPlan(shareData(document.getElementById("share-name").value.trim()));
+  if(seq!==SHARE_SEQ) return false;              // a newer change has taken over
+  link.value=shareBase()+"#plan="+packed;
+  const unbuilt=JSON.stringify(readInputs())!==JSON.stringify(PLAN.inputs);
+  note.textContent=[lead,
+    unbuilt?"You've changed the form since the last Build plan; the link has the plan as built.":"",
+    "Anyone with the link can read this plan. It's a snapshot: share it again after changes.",
+    shareBase()!==location.origin+location.pathname?`It opens the planner at ${SHARE_HOME}`:"",
+    link.value.length>2000?`The link is ${link.value.length.toLocaleString("en-US")} characters, too long for one Discord message without Nitro.`:""
+  ].filter(Boolean).join(" ");
+  return true;
+}
+async function openShare(){
+  const box=document.getElementById("share-box"), name=document.getElementById("share-name");
+  box.hidden=false;
+  if(!name.value){ try{ name.value=localStorage.getItem(NAME_KEY)||""; }catch(e){} }
+  if(await refreshShare("")) copyShare(true);
+}
+function shareName(){
+  try{ localStorage.setItem(NAME_KEY, document.getElementById("share-name").value.trim()); }catch(e){}
+  refreshShare("");
+}
+async function copyShare(auto){
+  const link=document.getElementById("share-link"), note=document.getElementById("share-note");
+  if(!link.value) return;
+  let copied=false;
+  try{ await navigator.clipboard.writeText(link.value); copied=true; }
+  catch(e){ link.focus(); link.select(); try{ copied=document.execCommand("copy"); }catch(x){} }
+  note.textContent=(copied?"Link copied. ":auto?"Press Copy link, or select the link and copy it. ":"Couldn't copy: select the link and copy it by hand. ")
+    +note.textContent.replace(/^(Link copied\. |Press Copy link, or select the link and copy it\. |Couldn't copy: select the link and copy it by hand\. )+/,"");
+}
+
+// ---- viewing a shared plan ----
+function leaveShared(){ history.replaceState(null,"",location.pathname+location.search); location.reload(); }
+function viewBar(title, text, buttons){
+  const bar=document.getElementById("view-bar");
+  bar.hidden=false; bar.innerHTML="";
+  const el=(tag,cls,t)=>{ const e=document.createElement(tag); e.className=cls; e.textContent=t; return e; };
+  const row=el("div","noprint","");
+  buttons.forEach(([label,act,primary])=>{ const b=el("button",primary?"primary":"",label); b.type="button"; b.onclick=act; row.append(b); });
+  bar.append(el("div","title",title), el("p","",text), row);
+}
+// Makes the shared plan your own haul, so you can change it.
+function adoptShared(haul){
+  const mine=loadHaul();
+  if(mine && hasHaul(mine) && Date.now()-mine.saved<=HAUL_TTL_MS &&
+     !confirm("Replace the haul saved in this browser with this shared one?")) return;
+  const routes={};
+  haul.routes.forEach(([custom,stops],n)=>{ if(custom) routes[n]=stops; });
+  const {ship, module, grids, start, missions}=haul;
+  const record={v:1, started:Date.now(), saved:Date.now(),
+    setup:{ship, module, count:String(grids.length), rows:grids.map(([n,c])=>[n,String(c),1]), text:grids.map(([n,c])=>`${n} = ${c}`).join("\n")},
+    start, missions, built:{ship, module, grids, start, missions}, routes,
+    edits:{grids:gridKey(grids), list:haul.edits}, done:haul.done};
+  try{ localStorage.setItem(HAUL_KEY, JSON.stringify(record)); }
+  catch(e){ alert("This browser isn't letting the planner save, so the plan can't be copied."); return; }
+  leaveShared();
+}
+async function viewShared(){
+  VIEW=true;
+  history.scrollRestoration="manual";            // open at the top, where the banner is
+  document.body.classList.add("viewing");
+  const out=document.getElementById("out");
+  out.innerHTML="";
+  let haul;
+  try{
+    haul=await unpackPlan(location.hash.slice("#plan=".length));
+    haul.routes.forEach(([,stops],n)=>ROUTE_ORDERS[n]=toStops(stops));
+    HAND={grids:gridKey(haul.grids), list:haul.edits}; PROGRESS=haul.done;
+    PLAN=planFrom({ship:haul.ship, module:haul.module, grids:haul.grids, start:haul.start, missions:haul.missions});
+  }catch(e){
+    viewBar("Couldn't open this shared plan",
+      e.forPlayer ? e.message : "The link is damaged or incomplete. Ask for it to be sent again, and copy the whole thing.",
+      [["Open my planner",leaveShared,true]]);
+    return;
+  }
+  const cap=haul.grids.reduce((a,g)=>a+g[1],0);
+  const ship=haul.ship ? `${haul.ship}${haul.module?` (${haul.module})`:""}` : "Custom ship";
+  viewBar(haul.by?`Shared plan from ${haul.by}`:"Shared plan",
+    [`${ship}, ${cap} SCU, starting at ${PLAN.startLoc}.`,
+     haul.at?`Sent ${new Date(haul.at).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}.`:"",
+     "This is a read-only snapshot; it doesn't update, and your own haul is untouched."].filter(Boolean).join(" "),
+    [["Open my planner",leaveShared,true], ["Copy into my planner",()=>adoptShared(haul)], ["Print",()=>window.print()]]);
+  draw({edits:HAND, exact:true});
+}
+
+function startHaul(){
+  // pasting a share link into an open planner only changes the part after #
+  window.addEventListener("hashchange",()=>{ if(VIEW || location.hash.startsWith("#plan=")){ saveHaul(); location.reload(); } });
+  if(location.hash.startsWith("#plan=")){ viewShared(); return; }
+  const restored=restoreHaul();
+  if(!restored){
+    if(document.getElementById("grids").value.trim()) textToRows(); // restore rows from any saved text
+    syncModuleBar();
+    checkGridSum();
+    document.getElementById("out").innerHTML=EMPTY_PLAN_HTML;
+    SAVED_TEXT=JSON.stringify(haulData());
+  }
+  AUTOSAVE=true;
+  saveHaul();                                    // writes only if something differs (an expired haul, say)
+  ["input","change","click","keyup","drop"].forEach(type=>document.addEventListener(type,scheduleSave));
+  window.addEventListener("pagehide",saveHaul);
+  document.addEventListener("visibilitychange",saveHaul);
+}
+
 // browsers may restore the chosen ship after load; bring the visible controls in line
 window.addEventListener("pageshow",()=>setTimeout(()=>{ syncModuleBar(); syncShipSearch(); checkGridSum(); },0));
 
@@ -2876,11 +3342,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   attachLocationPicker(document.getElementById("start"),"Search locations…");
   initLogImport();
   renderEarnings();
-  if(document.getElementById("grids").value.trim()) textToRows(); // restore rows from any saved text
-  syncModuleBar();
-  checkGridSum();
-  if(document.getElementById("missions").value.trim()) run();
-  else document.getElementById("out").innerHTML='<div class="panel" style="color:var(--muted)">Add your missions above (paste, build by hand, or have an AI transcribe screenshots), then press <b>Build plan</b>.</div>';
+  startHaul();
 });
 </script>
 </body>

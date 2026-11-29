@@ -24,6 +24,9 @@ Open the hosted page (GitHub Pages) or download `index.html` and open it in any 
 3. Paste your missions in the format shown.
 4. Press **Build plan**.
 
+While you fly, press **Done** on each stop. Done stops fold away and the next one is
+highlighted.
+
 ### Changing the route
 
 The plan has a **Route order** list for each trip:
@@ -36,7 +39,39 @@ The plan has a **Route order** list for each trip:
   compared with the automatic order. If an order can't be arranged on your grids, the plan
   says so and the list stays editable.
 - Your order is kept when you add missions and press **Build plan** again; new stops are
-  slotted in. It lasts until you reload the page or press **Back to auto**.
+  slotted in. It lasts until you press **Back to auto** or **Start new haul**.
+
+### Refreshing and closing the page
+
+Your haul is saved in your browser as you work: ship, module and grids, current location,
+missions, your stop order, cargo you moved between grids, and the stops you marked done.
+Reload or reopen the page and it comes back at your next stop.
+
+- Cargo you placed yourself stays put when you add missions; the rest is arranged around
+  it. If a placement no longer fits, or you change grids, the plan says what was
+  rearranged.
+- Done stops stay done while the plan up to them is unchanged. If adding a mission changes
+  an earlier stop, the ticks from there on are cleared and the plan says so.
+- A haul left untouched for 12 hours is cleared. Your ship setup is kept.
+- **Start new haul** clears it straight away. The earnings log is separate and untouched.
+- It stays on that device and browser. Private windows forget it when closed, and the page
+  opened from your disk and the hosted page each keep their own.
+
+### Sharing a plan
+
+Press **Share** to get a link to the plan you built, optionally with your name on it.
+
+- Whoever opens it sees a read-only copy: route, cargo grids, stops and the ones already
+  done. Their own saved haul isn't touched.
+- **Copy into my planner** turns it into their haul so they can change it.
+- The plan travels inside the link (after `#plan=`), so there's no server and that part is
+  never sent to GitHub. Anyone with the link can read it.
+- It's a snapshot. After changes, share it again.
+- Links made from a copy on your disk open the hosted page
+  (`https://lordalexander-sir.github.io/sc-cargo-planner/`; set `SHARE_HOME` in
+  `index.html` if yours lives elsewhere).
+- A big haul makes a long link that may not fit in one Discord message; the planner tells
+  you when it passes 2,000 characters.
 
 ### Mission format
 
