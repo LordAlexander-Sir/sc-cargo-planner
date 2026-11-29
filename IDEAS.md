@@ -101,6 +101,42 @@ the read-only viewer (shared with step 3).
 
 **Effort:** about a day on the bot and a day on the planner.
 
+### Step 4 alternative: live Jobs without the bot (free hosted service)
+
+**Open decision for whoever picks this up:** bot, or a free hosted service? Both are free
+for a group our size. Steps 1–3 need no server either way; only live updates and
+cross-device history need something in the middle.
+
+Assumed job: 1 owner + 3 viewers, about 3 hours, about 100 updates from the owner (saved
+after a short pause in editing, not on every keystroke). Free-tier limits below are from
+memory and change over time; check current numbers before choosing.
+
+| Free option | What runs out first | Rough capacity |
+|---|---|---|
+| **Firebase Realtime Database** | 100 people connected at once; ~10 GB a month downloaded | ~25 crews at the same time, ~80 jobs a day |
+| **Supabase** | 200 people connected at once; ~2M live messages a month | ~50 crews at the same time, ~150 jobs a day. Free projects pause after about a week unused |
+| **Cloudflare Workers + D1** | ~100k requests a day (every viewer "any changes?" check counts) | ~15 jobs a day checking every 5 s, ~45 every 15 s. Durable Objects (live connections) would lift this but is more setup |
+| **Cloudflare Workers + KV** | ~1k writes a day | ~10 jobs a day. Too tight |
+| **PeerJS (browser to browser)** | No real cap; nothing stored | Unlimited, but only live while the owner's page is open; no history |
+
+Firebase and Supabase push changes to viewers, so the limit is people connected at once.
+The simple Cloudflare setup has viewers checking every few seconds, so the limit is daily
+requests.
+
+**Bot vs free service**
+
+| | Discord bot | Free hosted service |
+|---|---|---|
+| Capacity | No usage caps; limited by the home machine and its upload speed. Hundreds of viewers is fine | Capped by the free tier (table above) |
+| Cost / accounts | Already running; Cloudflare in front is free | Free, but a new account and service to look after |
+| Sign-in and security | Discord sign-in, rate limits and size caps already built | Must set up sign-in and rules ("only the owner can update") |
+| History | Lives with the bot's other data (profiles, fleet, leaderboards) | Separate from the bot's data |
+| Reliability | One machine at home: if it's off or offline, live sharing stops | Runs on the provider's servers, up when our PCs aren't |
+| Who can use it | Best for our Discord | Works for anyone, Discord or not |
+
+Either way, if the live part is down the planner still works and the static share link
+(step 3) still works, so an outage only costs live updates.
+
 ### Suggested order
 
 1 → 3 → 2 → 4. Steps 1 and 3 are quick wins with no server; step 2 adds history locally;
