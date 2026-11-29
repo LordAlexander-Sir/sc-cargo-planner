@@ -10,6 +10,7 @@ or open an issue or PR if you want to pick one up.
 |---|---|
 | Keep the haul through a refresh or closed tab (step 1) | ✅ **Built** |
 | Haul history (step 2) | ✅ **Built**, without the crew split |
+| Past hauls suggested from game logs | ✅ **Built**, as a helper you check before saving |
 | Share a plan by link, read-only view (step 3) | ✅ **Built**, without the crew split |
 | Extra cargo for spare space, along the route ("Find extra cargo") | ✅ **Built** |
 | History on more than one device | ⬜ Not built. Where to keep it is undecided |
@@ -47,6 +48,16 @@ Details are in the [README](README.md#finishing-a-haul-and-your-history).
 - Saved in the browser (`sc-history-v1`). All reading and writing goes through
   `readHistory` and `writeHistory` in `index.html`.
 - Not included: your share of a split (see [Crew split](#crew-split)).
+
+## Past hauls from game logs
+
+Details are in the [README](README.md#past-hauls-from-your-logs).
+
+- **From logs** groups completed contracts into suggested hauls to check, correct and save.
+- Fills in what the log has: times, stations, cargo for tracked contracts, older payout
+  notices and a ship guess.
+- Possible next step, not built: let **Finish haul** read the current log to tick completed
+  missions and fill in the time and ship.
 
 ## Share link (step 3)
 

@@ -86,8 +86,8 @@ Press **Finish haul** (above or below the plan) when you're done flying:
 
 **Haul history**, at the bottom of the page, shows:
 
-- total earned, hauls, SCU moved, aUEC per hour (hauls with a time) and per SCU (mission
-  pay);
+- total earned, hauls, SCU moved, aUEC per hour (timed hauls where every finished mission
+  has a reward) and per SCU (mission pay);
 - your best haul and best week, and a chart of the last 12 weeks;
 - a comparison by ship, your top stations and routes, and each haul (✕ deletes one).
 
@@ -102,6 +102,33 @@ hosted page and a copy on your disk each keep their own.
 - **Restore** adds the hauls in a backup file to this copy, skipping ones already there.
   Use it to move your history to another browser or device.
 - **Export CSV** is for spreadsheets.
+
+#### Past hauls from your logs
+
+**From logs** suggests hauls you've already flown. It's a helper, not a full record:
+nothing is saved until you've checked it and ticked it.
+
+1. Press **From logs**, then **Choose logs**, and pick `Game.log` from
+   `StarCitizen\LIVE` and the files in `logbackups`. You can add them in several goes.
+   The files are read in your browser and not uploaded.
+2. Completed contracts you held at the same time are shown as one haul. Check the ship,
+   time, rewards and stations, and fill in what you can. Every box can be left blank.
+3. Contracts with no ending in the log are listed separately and unticked.
+4. Press **Save … ticked hauls to history**. Contracts already saved are left out next time.
+
+What to expect:
+
+| Detail | From the log |
+|---|---|
+| Cargo and SCU | Only for contracts that were tracked when you accepted them |
+| Stations | Delivery names, or a match on map position; some need your answer |
+| Reward | Only older game versions have been seen to log payouts. Two arriving together can be swapped |
+| Time | First acceptance to last delivery, so waiting counts. Doubtful times are left blank |
+| Ship | A guess, from which ships you left the pilot seat of |
+
+A haul around the same time as one you saved by hand, or as an old earnings entry, starts
+unticked so it isn't counted twice. Stations you haven't confirmed are left out of your top
+stations and routes.
 
 ### Mission format
 
@@ -203,6 +230,10 @@ cargo and drop-off points only when it tracked the new contract for you.
 - **By hand (any device):** press **Import log** or drop `Game.log` onto the section.
   If you've restarted the game since accepting a contract, add the recent files in
   `logbackups` too.
+
+The launcher copies only the lines the planner reads (contracts, payouts, route starts and
+which ships you left the pilot seat of), with your account name and number removed. It reads
+the last three days of `logbackups`; for older hauls, choose the files by hand.
 
 A web page can't read the game folder on its own (browsers block folder access under
 `Program Files`), which is why the automatic route needs the launcher. It only reads

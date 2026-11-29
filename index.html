@@ -277,6 +277,16 @@ details summary:hover { color:var(--cyan); }
 .log-note:empty { display:none; }
 .log-note button { padding:3px 10px; margin:0 0 0 8px; }
 input.need { border-color:var(--gold) !important; }
+.past-box { border:1px solid var(--border2); border-radius:6px; padding:12px 14px; margin-top:10px; }
+.past-box[hidden] { display:none; }
+.past-box .log-card.off .log-body { opacity:.7; }
+.past-box .log-row input.log-scu { width:90px; }
+.past-mission { border-top:1px solid var(--border); padding:6px 0 4px; }
+.past-line { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.past-line .fin-tick small { display:block; margin:0; }
+.past-line .fin-pay { width:110px; }
+.past-mission summary { font-size:10px; margin-top:2px; }
+.past-mission details[open] summary { margin-bottom:6px; }
 
 /* ── KEEP AND SHARE ── */
 .stop-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
@@ -504,14 +514,28 @@ Deliver 19 Aluminum to Seraphim Station"></textarea>
 
 <div class="panel noprint form-only" id="history-panel" style="margin-top:16px">
   <div class="hist-head">
-    <div><b>Haul history</b><span class="help-wrap"><span class="help-i" onclick="toggleHelp(this,event)">?</span><span class="help-pop"><b>Track how you did</b><br>Press <b>Finish haul</b> when you're done with a plan, untick anything you failed, and it's recorded here. Add <code>Reward: 45k</code> to a mission, or type rewards as you finish, to see what you earn.<br><br>The history is saved in this browser only. <b>Back up</b> downloads it as a file; <b>Restore</b> adds a backup to any copy of the planner. <b>Export CSV</b> is for spreadsheets.</span></span></div>
+    <div><b>Haul history</b><span class="help-wrap"><span class="help-i" onclick="toggleHelp(this,event)">?</span><span class="help-pop"><b>Track how you did</b><br>Press <b>Finish haul</b> when you're done with a plan, untick anything you failed, and it's recorded here. Add <code>Reward: 45k</code> to a mission, or type rewards as you finish, to see what you earn.<br><br>The history is saved in this browser only. <b>Back up</b> downloads it as a file; <b>Restore</b> adds a backup to any copy of the planner. <b>Export CSV</b> is for spreadsheets. <b>From logs</b> suggests past hauls from your game logs for you to check and save.</span></span></div>
     <div>
+      <button type="button" id="hist-logs">From logs</button>
       <button type="button" id="hist-csv">Export CSV</button>
       <button type="button" id="hist-backup">Back up</button>
       <button type="button" id="hist-restore">Restore</button>
       <button type="button" id="hist-clear">Clear</button>
       <input type="file" id="hist-file" accept=".json,application/json" hidden>
     </div>
+  </div>
+  <div id="past-box" class="past-box" hidden>
+    <b>Past hauls from your logs</b>
+    <div class="log-drop" id="past-drop">
+      <button class="primary" id="past-pick" type="button">Choose logs</button>
+      <button id="past-helper" type="button" hidden>Use the Start Planner logs (last few days)</button>
+      <button id="past-close" type="button">Close</button>
+      <input type="file" id="past-file" accept=".log" multiple hidden>
+      <div class="hint">Choose or drop <code>Game.log</code> from your <code>StarCitizen\LIVE</code> folder, then the files in <code>logbackups</code> (you can add them in several goes). They're read here and not uploaded.</div>
+    </div>
+    <div id="past-note" aria-live="polite"></div>
+    <div id="past-results"></div>
+    <button class="primary" id="past-save" type="button" style="margin-top:10px" hidden></button>
   </div>
   <div id="history-body"></div>
 </div>
@@ -2575,7 +2599,7 @@ function logMatch(pos){
 function parseGameLogs(files){
   const all=new Map(), named=[];
   let route=null, latest="";
-  const cargo=new Set();
+  const cargo=new Set(), awards=new Map(), ships=new Map();
   const get=(id,time)=>{
     if(!all.has(id)) all.set(id,{id,contract:"",title:"",accepted:null,seen:time,ended:null,marks:{},lines:{}});
     return all.get(id);
@@ -2588,6 +2612,16 @@ function parseGameLogs(files){
       if(!t || /^<[^>]+>\s{3}/.test(l)) return;           // wrapped continuation lines
       if(t>latest) latest=t;
       let m;
+      if(l.includes('Added notification "Awarded ')){        // kept by line: a copied log adds nothing
+        m=l.match(/"Awarded ([\d,]+) aUEC/);
+        if(m) awards.set(l,{t, amount:+m[1].replace(/,/g,"")});
+        return;
+      }
+      if(l.includes("releasing control token for")){
+        m=l.match(/releasing control token for '([A-Z]{3,5}_\w+?)_\d{6,}'/);
+        if(m) ships.set(`${t} ${m[1]}`,[t,m[1]]);
+        return;
+      }
       if(l.includes("CreateMarker")){
         m=l.match(/missionId \[([\w-]+)\].*?contract \[([^\]]*)\].*?objectiveId \[([\w-]+)\].*?x: ([-\d.]+), y: ([-\d.]+), z: ([-\d.]+)/);
         if(!m) return;
@@ -2598,7 +2632,8 @@ function parseGameLogs(files){
         m=l.match(/"Contract (Accepted|Complete|Failed): +(.*?) ?: ".*?MissionId: \[([\w-]+)\]/);
         if(m){
           const c=get(m[3],t); c.title=m[2].trim();
-          if(m[1]==="Accepted") c.accepted=t; else c.ended=m[1];
+          if(m[1]==="Accepted"){ c.accepted=t; c.first=c.first||t; }
+          else { c.ended=m[1]; c.endedAt=c.endedAt||t; }
           return;
         }
         m=l.match(/"New Objective: Deliver (?:(\d+)\/(\d+) SCU of (.*?) |.*? )to ([^"]*?): ".*?MissionId: \[([\w-]+)\], ObjectiveId: \[([\w-]+)\]/);
@@ -2608,7 +2643,7 @@ function parseGameLogs(files){
         if(m[2]){ cargo.add(m[3].trim()); c.lines[m[6]]={done:+m[1], total:+m[2], commodity:m[3].trim(), dest}; }
       } else if(l.includes("<EndMission>")){
         m=l.match(/MissionId\[([\w-]+)\].*?CompletionType\[(\w+)\]/);
-        if(m) get(m[1],t).ended=m[2];
+        if(m){ const c=get(m[1],t); c.ended=m[2]; c.endedAt=c.endedAt||t; }
       } else if(l.includes("Projected Start Location is")){
         m=l.match(/Projected Start Location is (.*?) for route to destination/);
         if(m) route={name:m[1].trim(), time:t};
@@ -2617,7 +2652,8 @@ function parseGameLogs(files){
   });
   const haul=[...all.values()].filter(c=>/haul/i.test(c.contract) || /cargo haul/i.test(c.title));
   const open=haul.filter(c=>!c.ended).sort((a,b)=>(a.accepted||a.seen).localeCompare(b.accepted||b.seen));
-  return {contracts:open, closed:haul.length-open.length, named, cargo:[...cargo], route, latest};
+  return {contracts:open, closed:haul.length-open.length, all:haul, awards:[...awards.values()], ships:[...ships.values()],
+    named, cargo:[...cargo], route, latest};
 }
 
 const logClean=s=>String(s||"").replace(/[<>\r\n]/g," ").replace(/\s+/g," ").trim();
@@ -2719,9 +2755,9 @@ const logEl=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.cla
 const logFields=()=>LOG_UI.entries.flatMap(e=>e.pickups.concat(e.rows.map(r=>r.dest)));
 
 // An answer for one marker also answers every other contract that uses the same marker
-function logShare(from){
+function logShare(from,fields=logFields()){
   if(!logWide(from.pos) || !from.value.trim()) return;
-  logFields().forEach(f=>{
+  fields.forEach(f=>{
     if(f===from || f.byUser || !f.pos || logGap(f.pos,from.pos)>=LOG_SAME_M) return;
     Object.assign(f,{value:from.value, state:"ok", note:"Filled from your answer for the same marker."});
     if(f.input) f.input.value=f.value;
@@ -2739,17 +2775,7 @@ function logPaint(e){
   u.check.checked=e.include;
   u.status.textContent=listed ? "In your mission list" : problems.length ? `${problems.length} to answer` : "Ready";
   u.status.className="log-status pill "+(listed?"":problems.length?"mixed":"clean");
-  e.pickups.concat(e.rows.map(r=>r.dest)).forEach(f=>{
-    if(!f.input) return;
-    const need=!f.value.trim() || f.state==="confirm" || !!resolvePlace(f.value).choices;
-    f.input.classList.toggle("need",need);
-    f.noteEl.className="log-note"+(need?" need":"");
-    const unlisted=!need && !positionOf(normalizeLoc(f.value));
-    const text=unlisted ? "Not in the station list, so its distances will be guesses." : f.note;
-    f.textEl.textContent=text;
-    f.yes.hidden=!(f.state==="confirm" && f.value.trim() && !resolvePlace(f.value).choices);
-    f.noteEl.hidden=!text && f.yes.hidden;
-  });
+  e.pickups.concat(e.rows.map(r=>r.dest)).forEach(paintPlace);
   if(u.reward) u.reward.classList.toggle("need",!!String(e.reward).trim() && parseReward(e.reward)===null);
   e.rows.forEach(r=>{
     if(r.commInput) r.commInput.classList.toggle("need",!r.commodity.trim());
@@ -2763,6 +2789,17 @@ function logPaint(e){
     }
   });
 }
+function paintPlace(f){
+  if(!f.input) return;
+  const need=!f.value.trim() || f.state==="confirm" || !!resolvePlace(f.value).choices;
+  f.input.classList.toggle("need",need);
+  f.noteEl.className="log-note"+(need?" need":"");
+  const unlisted=!need && !positionOf(normalizeLoc(f.value));
+  const text=unlisted ? "Not in the station list, so its distances will be guesses." : f.note;
+  f.textEl.textContent=text;
+  f.yes.hidden=!(f.state==="confirm" && f.value.trim() && !resolvePlace(f.value).choices);
+  f.noteEl.hidden=!text && f.yes.hidden;
+}
 function logInput(cls,value,label,onInput,type="text",hint=label){
   const i=logEl("input",cls); i.type=type; i.value=value; i.setAttribute("aria-label",label); i.placeholder=hint;
   if(type==="number") i.min="0";
@@ -2770,19 +2807,19 @@ function logInput(cls,value,label,onInput,type="text",hint=label){
   return i;
 }
 // builds the search box for one station field inside `parent`
-function logPlaceInput(parent,field,label){
+function logPlaceInput(parent,field,label,repaint=logRefreshCards,peers=logFields){
   const box=logEl("div","log-place");
   const input=logEl("input"); input.type="text"; input.id=`log-place-${++LOG_UI.serial}`; input.value=field.value;
   input.setAttribute("aria-label",label);
   const note=logEl("div","log-note"), text=logEl("span"), yes=logEl("button","","Yes, use it"); yes.type="button";
-  yes.onclick=()=>{ Object.assign(field,{state:"ok",note:"",byUser:true}); logShare(field); logRefreshCards(); };
+  yes.onclick=()=>{ Object.assign(field,{state:"ok",note:"",byUser:true}); logShare(field,peers()); repaint(); };
   note.append(text,yes); box.append(input,note); parent.append(box);
   attachLocationPicker(input,label);
   Object.assign(field,{input, noteEl:note, textEl:text, yes});
   const typed=()=>{ Object.assign(field,{value:input.value, state:input.value.trim()?"ok":"ask", note:"", byUser:!!input.value.trim()}); };
-  input.addEventListener("input",()=>{ typed(); logRefreshCards(); });
+  input.addEventListener("input",()=>{ typed(); repaint(); });
   // fires on leaving the box and on choosing from the list, including re-choosing a suggestion
-  input.addEventListener("change",()=>{ typed(); logShare(field); logRefreshCards(); });
+  input.addEventListener("change",()=>{ typed(); logShare(field,peers()); repaint(); });
 }
 function logCard(e){
   const card=logEl("div","log-card"), head=logEl("div","log-head"), body=logEl("div","log-body");
@@ -2884,7 +2921,7 @@ function importLogs(files,asOf=""){
   });
   document.getElementById("log-results").innerHTML="";
   LOG_UI.entries.forEach(logCard);
-  logFields().filter(f=>f.byUser).forEach(logShare);
+  logFields().filter(f=>f.byUser).forEach(f=>logShare(f));
   const n=LOG_UI.entries.length;
   const summary=document.getElementById("log-summary");
   summary.className=n?"log-note":"log-note need";
@@ -3413,10 +3450,11 @@ function cleanRecord(r){
     ship:asText(r.ship,100), module:asText(r.module,100), capacity:isCount(r.capacity)?r.capacity:0,
     missions:asList(r.missions,300).filter(Boolean).map(m=>({label:asText(m.label,200), reward:isAmount(m.reward)&&m.reward>0?m.reward:0,
       scu:isCount(m.scu)?m.scu:0, done:!!m.done,
+      ...(m.ref?{ref:asText(m.ref,60)}:{}), ...(m.part?{part:1}:{}),                     // log contract; SCU incomplete
       legs:asList(m.legs,300).filter(l=>Array.isArray(l) && [0,1,2].every(i=>typeof l[i]==="string") && isCount(l[3]))
         .map(l=>[l[0].slice(0,120), l[1].slice(0,120), l[2].slice(0,120), l[3]])})),
     stops:cleanNames(r.stops,500), systems:cleanNames(r.systems,20),
-    payout:isAmount(r.payout)?r.payout:0, trade:isAmount(r.trade)?r.trade:0, old:r.old?1:0};
+    payout:isAmount(r.payout)?r.payout:0, trade:isAmount(r.trade)?r.trade:0, old:r.old?1:0, ...(r.log?{log:1}:{})};
 }
 function readHistory(){
   try{
@@ -3460,6 +3498,7 @@ function migrateEarnings(){
 
 const earned=r=>r.payout+r.trade;
 const doneScu=r=>r.missions.reduce((a,m)=>a+(m.done?m.scu:0),0);
+const fullPay=r=>r.missions.every(m=>!m.done || m.reward>0);   // every finished mission's reward is known
 
 // ---- finishing a haul ----
 function haulStops(){
@@ -3530,7 +3569,7 @@ function paintFinish(){
   const done=record.missions.filter(m=>m.done).length, failed=record.missions.length-done;
   total.classList.toggle("need",!!bad);
   total.textContent=bad || [`${aUEC(earned(record))} earned`, `${done} completed${failed?`, ${failed} failed`:""}`, `${doneScu(record)} SCU moved`,
-    record.minutes ? `${aUEC(earned(record)/record.minutes*60)} per hour` : ""].filter(Boolean).join(" · ");
+    record.minutes && fullPay(record) ? `${aUEC(earned(record)/record.minutes*60)} per hour` : ""].filter(Boolean).join(" · ");
 }
 function saveFinish(){
   const {record, bad}=finishRecord();
@@ -3559,26 +3598,26 @@ const weekStart=t=>{ const d=new Date(t); d.setHours(0,0,0,0); d.setDate(d.getDa
 const addWeeks=(t,n)=>{ const d=new Date(t); d.setDate(d.getDate()+7*n); return d.getTime(); };
 const sum=(list,f)=>list.reduce((a,x)=>a+f(x),0);
 function historyStats(hauls){
-  const timed=hauls.filter(r=>r.minutes), missions=hauls.flatMap(r=>r.missions);
-  const paid=missions.filter(m=>m.done && m.reward>0 && m.scu>0);
+  const timed=hauls.filter(r=>r.minutes && fullPay(r)), missions=hauls.flatMap(r=>r.missions);
+  const paid=missions.filter(m=>m.done && m.reward>0 && m.scu>0 && !m.part);
   const minutes=sum(timed,r=>r.minutes), paidScu=sum(paid,m=>m.scu);
   const weeks=new Map(), ships=new Map(), stations=new Map(), routes=new Map();
   hauls.forEach(r=>{
     const w=weekStart(r.end), week=weeks.get(w)||{start:w, earned:0, hauls:0};
     week.earned+=earned(r); week.hauls++; weeks.set(w,week);
-    if(!r.old){
+    if(!r.old && (r.ship || !r.log)){
       const name=r.ship||"Custom ship", s=ships.get(name)||{name, hauls:0, scu:0, earned:0, timedEarned:0, minutes:0};
       s.hauls++; s.scu+=doneScu(r); s.earned+=earned(r);
-      if(r.minutes){ s.minutes+=r.minutes; s.timedEarned+=earned(r); }
+      if(r.minutes && fullPay(r)){ s.minutes+=r.minutes; s.timedEarned+=earned(r); }
       ships.set(name,s);
     }
     r.stops.forEach(loc=>stations.set(loc,(stations.get(loc)||0)+1));
     // a route counts once per haul, however many boxes went along it
-    new Set(r.missions.filter(m=>m.done).flatMap(m=>m.legs.map(l=>`${l[1]} → ${l[2]}`))).forEach(k=>routes.set(k,(routes.get(k)||0)+1));
+    new Set(r.missions.filter(m=>m.done).flatMap(m=>m.legs.filter(l=>l[1] && l[2]).map(l=>`${l[1]} → ${l[2]}`))).forEach(k=>routes.set(k,(routes.get(k)||0)+1));
   });
   const top=map=>[...map].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,5);
   return {
-    hauls:hauls.length, old:hauls.filter(r=>r.old).length, earned:sum(hauls,earned), scu:sum(hauls,doneScu),
+    hauls:hauls.length, old:hauls.filter(r=>r.old).length, unpaid:hauls.filter(r=>!fullPay(r)).length, earned:sum(hauls,earned), scu:sum(hauls,doneScu),
     done:missions.filter(m=>m.done).length, failed:missions.filter(m=>!m.done).length,
     perHour:minutes ? sum(timed,earned)/minutes*60 : null,
     perScu:paidScu ? sum(paid,m=>m.reward)/paidScu : null,
@@ -3643,10 +3682,11 @@ function recordRow(r){
   const done=r.missions.filter(m=>m.done).length, failed=r.missions.length-done;
   const names=list=>list.map(m=>pkEsc(m.label)).join(", ");
   const what=r.old ? `<span class="pill">from the old earnings log</span>`
-    : `${pkEsc(r.ship||"Custom ship")}<small>${done} mission${done===1?"":"s"}${failed?`, ${failed} failed`:""} · ${doneScu(r)} SCU${r.minutes?` · ${duration(r.minutes)}`:""}</small>`+
+    : `${pkEsc(r.ship||(r.log?"Ship not known":"Custom ship"))}${r.log?` <span class="pill">from logs</span>`:""}<small>${done} mission${done===1?"":"s"}${failed?`, ${failed} failed`:""} · ${doneScu(r)} SCU${r.minutes?` · ${duration(r.minutes)}`:""}</small>`+
       `<details><summary>Details</summary><small>${done?`Completed: ${names(r.missions.filter(m=>m.done))}`:""}</small>`+
       (failed?`<small>Failed: ${names(r.missions.filter(m=>!m.done))}</small>`:"")+
-      `<small>Stops: ${r.stops.map(pkEsc).join(" → ")}</small>`+
+      (r.log ? `<small>Stations: ${r.stops.map(pkEsc).join(", ")||"none confirmed"}</small>`      // a log gives no stop order
+        : `<small>Stops: ${r.stops.map(pkEsc).join(" → ")}</small>`)+
       (r.trade?`<small>Mission pay ${aUEC(r.payout)}, extra cargo ${aUEC(r.trade)}</small>`:"")+`</details>`;
   const sameYear=new Date(r.end).getFullYear()===new Date().getFullYear();
   return `<tr><td>${sameYear?dayName(r.end):fullDay(r.end)}</td><td class="what">${what}</td><td class="num">${aUEC(earned(r))}</td>`+
@@ -3658,7 +3698,7 @@ function renderHistory(message){
   document.getElementById("hist-csv").disabled=document.getElementById("hist-backup").disabled=document.getElementById("hist-clear").disabled=!hauls.length;
   const note=message?`<p class="hist-msg" role="status">${pkEsc(message)}</p>`:"";
   if(!hauls.length){
-    box.innerHTML=note+`<p class="hint">No hauls yet. When you're done with a plan, press <b>Finish haul</b>.</p>`;
+    box.innerHTML=note+`<p class="hint">No hauls yet. When you're done with a plan, press <b>Finish haul</b>. <b>From logs</b> suggests ones you've already flown.</p>`;
     return;
   }
   const s=historyStats(hauls);
@@ -3666,10 +3706,11 @@ function renderHistory(message){
   const list=(title,rows,unit)=>rows.length ? `<div><h3>${title}</h3><table class="ledger">${rows.map(([name,n])=>`<tr><td class="what">${pkEsc(name)}</td><td class="num">${n} ${unit}${n===1?"":"s"}</td></tr>`).join("")}</table></div>` : "";
   let backup=0; try{ backup=+localStorage.getItem(BACKUP_KEY)||0; }catch(e){}
   let h=note+`<div class="tiles">`+
-    tile("Total earned", aUEC(s.earned), s.old?`${s.old} of ${s.hauls} hauls from the old log`:"")+
+    tile("Total earned", aUEC(s.earned), [s.unpaid?`${s.unpaid} haul${s.unpaid===1?" is":"s are"} missing a reward`:"",
+      s.old?`${s.old} of ${s.hauls} hauls from the old log`:""].filter(Boolean).join("; "))+
     tile("Hauls", s.hauls, s.done+s.failed?`${s.done} missions done, ${s.failed} failed`:"")+
     tile("SCU moved", s.scu.toLocaleString("en-US"), "")+
-    tile("Per hour", s.perHour===null?"—":aUEC(s.perHour), s.perHour===null?"needs a haul with a time":"hauls with a time")+
+    tile("Per hour", s.perHour===null?"—":aUEC(s.perHour), s.perHour===null?"needs a haul with a time and its rewards":"timed hauls with all rewards")+
     tile("Per SCU", s.perScu===null?"—":aUEC(s.perScu), s.perScu===null?"needs a mission reward":"mission pay")+
     `</div>`+
     `<p class="hist-best"><b>Best haul</b> ${aUEC(earned(s.best))}, ${fullDay(s.best.end)}${s.best.ship?`, ${pkEsc(s.best.ship)}`:""}<br>`+
@@ -3719,8 +3760,8 @@ function historyCSV(hauls){
   const rows=hauls.map(r=>{
     const done=r.missions.filter(m=>m.done), failed=r.missions.filter(m=>!m.done), known=!r.old;
     return [stamp(r.end), r.start?stamp(r.start):"", r.minutes, r.ship, r.module, known?done.length:null, known?failed.length:null, known?doneScu(r):null,
-      known?r.stops.length:null, r.systems.join("; "), r.payout, r.trade, earned(r), done.map(m=>m.label).join("; "), failed.map(m=>m.label).join("; "),
-      r.old?"old earnings log":"haul"];
+      known&&!r.log?r.stops.length:null, r.systems.join("; "), r.payout, r.trade, earned(r), done.map(m=>m.label).join("; "), failed.map(m=>m.label).join("; "),
+      r.old?"old earnings log":r.log?"game log":"haul"];
   });
   return [head,...rows].map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n";
 }
@@ -3758,6 +3799,328 @@ function initHistory(){
   renderHistory();
 }
 
+// ── Past hauls from the game logs ──
+// The log is only a helper: it suggests hauls, and nothing is saved until you've looked them
+// over and ticked them. What it doesn't say stays blank.
+const PAST={files:new Map(), list:[], skipped:null, serial:0};
+// the only lines worth keeping from a log, so that months of them fit in memory
+const LOG_LINES=/CreateMarker|Added notification "(?:Contract (?:Accepted|Complete|Failed)|New Objective: Deliver|Awarded )|<EndMission>|Projected Start Location is |releasing control token for/;
+function slimLog(text){
+  const lines=text.split(/\r?\n/), keep=lines.filter(l=>LOG_LINES.test(l));
+  for(let i=lines.length-1;i>=0;i--)            // and when the log ends
+    if(/^<\d{4}-\d\d-\d\dT[\d:.]+Z>/.test(lines[i])){ if(!LOG_LINES.test(lines[i])) keep.push(lines[i]); break; }
+  return keep.join("\n");
+}
+
+// the game's ship codes start with a short maker name
+const SHIP_MAKERS={AEGS:"Aegis",ANVL:"Anvil",ARGO:"Argo",BANU:"Banu",CNOU:"C.O.",CRUS:"Crusader",DRAK:"Drake",ESPR:"Esperia",GAMA:"Gatac",
+  GRIN:"Greycat",KRIG:"Kruger",MISC:"MISC",MRAI:"Mirai",ORIG:"Origin",RSI:"RSI",TMBL:"Tumbril",XIAN:"Aopoa",XNAA:"Aopoa"};
+// "ANVL_Asgard" -> {name, scu}; scu is null when the planner doesn't list the ship
+function logShip(code){
+  const [pre,...rest]=code.split("_"), maker=SHIP_MAKERS[pre]||pre;
+  const words=name=>name.toLowerCase().split(/[ -]+/);
+  const want=words(rest.join(" "));
+  const hit=SHIPS.filter(([n])=>n.toLowerCase().startsWith(maker.toLowerCase()) && want.every(w=>words(n).includes(w)))
+    .sort((a,b)=>a[0].length-b[0].length)[0];
+  return hit ? {name:hit[0], scu:hit[1]} : {name:`${maker} ${rest.join(" ")}`, scu:null};
+}
+const shipRoom=name=>{ const s=SHIPS.find(s=>s[0]===name); return s ? s[1] : null; };
+
+const LOG_TAGS=/\[log ([\w-]{6})\]/g;
+const tagsIn=text=>[...String(text).matchAll(LOG_TAGS)].map(m=>m[1]);
+const savedTags=history=>new Set(history.flatMap(r=>r.missions.flatMap(m=>(m.ref?[m.ref.slice(0,6)]:[]).concat(tagsIn(m.label)))));
+const outcomeOf=c=>!c.ended ? "open" : /^complete/i.test(c.ended) ? "done" : "lost";
+const startOf=c=>Date.parse(c.first||c.accepted||c.seen);
+const endOf=c=>Date.parse(c.endedAt||c.first||c.accepted||c.seen);
+
+// What the logs say, as hauls to look over. Contracts already saved, or in the mission list, are left out.
+function suggestHauls(found, history, listText){
+  const saved=savedTags(history), current=new Set(tagsIn(listText));
+  const skipped={saved:0, current:0, lost:0};
+  const contracts=found.all.filter(c=>{
+    const tag=c.id.slice(0,6);
+    if(saved.has(tag)){ skipped.saved++; return false; }
+    if(current.has(tag)){ skipped.current++; return false; }
+    return true;
+  }).sort((a,b)=>startOf(a)-startOf(b));
+
+  // payout notices don't name a contract, so they're matched by time
+  const done=contracts.filter(c=>outcomeOf(c)==="done"), pay=new Map(), used=new Set();
+  const near=(a,b)=>Math.abs(a-b)<=1500;
+  [...done].sort((a,b)=>endOf(a)-endOf(b)).forEach(c=>{
+    const i=found.awards.findIndex((a,i)=>!used.has(i) && near(Date.parse(a.t),endOf(c)));
+    if(i>=0){ used.add(i); pay.set(c.id,found.awards[i].amount); }
+  });
+  const unsure=c=>pay.has(c.id) && done.some(o=>o!==c && near(endOf(o),endOf(c)) && pay.has(o.id) && pay.get(o.id)!==pay.get(c.id));
+
+  // completed contracts you held at the same time were one haul
+  const groups=[];
+  done.forEach(c=>{
+    const g=groups[groups.length-1];
+    if(g && startOf(c)<=g.end){ g.end=Math.max(g.end,endOf(c)); g.list.push(c); }
+    else groups.push({kind:"done", start:startOf(c), end:endOf(c), list:[c]});
+  });
+  contracts.filter(c=>outcomeOf(c)==="lost").forEach(c=>{
+    const g=groups.find(g=>startOf(c)<=g.end && endOf(c)>=g.start);
+    if(g) g.list.push(c); else skipped.lost++;
+  });
+  // contracts with no ending in the log, taken a couple of hours apart at most
+  let last=null;
+  contracts.filter(c=>outcomeOf(c)==="open").forEach(c=>{
+    if(last && startOf(c)-last.end<=2*3600000){ last.end=startOf(c); last.list.push(c); }
+    else groups.push(last={kind:"open", start:startOf(c), end:startOf(c), list:[c]});
+  });
+
+  const latest=Date.parse(found.latest);
+  return {skipped, list:groups.map(g=>{
+    const missions=g.list.map(c=>{
+      const e=logEntry(c,found.latest);
+      return {ref:c.id, title:e.title, done:outcomeOf(c)==="done", lost:outcomeOf(c)==="lost",
+        reward:pay.has(c.id)?shortReward(pay.get(c.id)):"",
+        payNote:unsure(c)?"Two payouts arrived together, so this one may belong to the other contract.":pay.has(c.id)?"Payout from the log.":"",
+        pickups:e.pickups, rows:e.rows.map(r=>({commodity:r.commodity, scu:r.scu, dest:r.dest}))};
+    });
+    const s={key:g.list.map(c=>c.id).join(), kind:g.kind, start:g.start, end:g.end, missions, include:g.kind==="done",
+      minutes:"", ship:"", notes:[]};
+    const warn=text=>s.notes.push(text);
+    if(g.kind==="done"){
+      const span=Math.round((g.end-g.start)/60000);
+      const quick=g.list.some(c=>outcomeOf(c)==="done" && endOf(c)-startOf(c)<60000);
+      if(span>=5 && span<=720 && !quick) s.minutes=String(span);
+      else warn(`The log's times (${span} min from first acceptance to last delivery) look unreliable, so time is left blank.`);
+      const seen=new Map();
+      found.ships.forEach(([t,code])=>{ const at=Date.parse(t); if(at>=g.start && at<=g.end+10*60000) seen.set(code,(seen.get(code)||0)+1); });
+      // ships the planner knows can carry cargo come first; the rest are usually small craft
+      const carriers=[...seen].sort((a,b)=>b[1]-a[1]).map(([code])=>logShip(code)).filter(x=>x.scu!==0)
+        .sort((a,b)=>(a.scu===null)-(b.scu===null));
+      if(carriers.length){
+        s.ship=carriers[0].name;
+        if(carriers.length>1) warn(`Ship is a guess. Also flown during this haul: ${carriers.slice(1,4).map(x=>x.name).join(", ")}.`);
+      } else warn("The log doesn't show which ship you flew.");
+    } else if(latest-g.start<LOG_STALE_H*3600000) warn("Taken within a day of the end of these logs, so you may still be flying it.");
+    // a haul you've already saved by hand can't be matched by contract, only by time
+    const clash=history.find(r=>!r.log && (r.start||r.end)<=g.end+30*60000 && r.end>=g.start);
+    if(clash){
+      s.include=false;
+      warn(clash.old ? `Your old earnings log has ${aUEC(earned(clash))} around this time. Saving this too may count it twice.`
+        : `You already saved a haul around this time (${aUEC(earned(clash))}). Check this isn't the same one.`);
+    }
+    return s;
+  })};
+}
+
+// The history record a suggestion would become, and anything wrong with what's typed
+function pastRecord(s){
+  const problems=[], stations=new Set();
+  const station=f=>{                             // only names you can rely on
+    const v=f.value.trim();
+    return v && f.state==="ok" && !resolvePlace(v).choices ? normalizeLoc(v) : "";
+  };
+  const missions=s.missions.map(m=>{
+    const reward=parseAmount(m.reward);
+    if(reward===null || reward<0) problems.push("Rewards should look like 67k.");
+    let scu=0, part=false;
+    const pickups=m.pickups.map(station);
+    const legs=m.rows.map(r=>{
+      const typed=String(r.scu).trim(), n=typed==="" ? 0 : Number(typed);
+      if(!isCount(n)) problems.push("SCU should be a whole number.");
+      if(!n) part=true; else if(isCount(n)) scu+=n;
+      const from=pickups.length===1 ? pickups[0] : "", to=station(r.dest);
+      if(m.done && to) stations.add(to);
+      return [r.commodity||"Cargo", from, to, isCount(n)?n:0];
+    });
+    if(m.done) pickups.filter(Boolean).forEach(p=>stations.add(p));
+    return {label:m.title, reward:reward>0?reward:0, scu, part:part?1:0, done:m.done, ref:m.ref, legs};
+  });
+  const typed=String(s.minutes).trim(), minutes=typed==="" ? null : Number(typed);
+  if(minutes!==null && !(minutes>0 && minutes<=100000)) problems.push("Time taken should be a number of minutes, or blank.");
+  if(!missions.some(m=>m.done) ) problems.push("Tick the contracts you finished.");
+  const stops=[...stations], ship=s.ship.trim();
+  const record={id:`log-${s.missions[0].ref}`, end:s.end, start:s.start, minutes, ship, module:"", capacity:shipRoom(ship)||0, log:1,
+    missions, stops, systems:[...new Set(stops.map(positionOf).filter(Boolean).map(p=>LOCATION_DATA.systems[p.sys]))],
+    payout:missions.reduce((a,m)=>a+(m.done?m.reward:0),0), trade:0};
+  return {record:cleanRecord(record), problems:[...new Set(problems)]};
+}
+
+// ---- the list on the page ----
+const pastFields=()=>PAST.list.flatMap(s=>s.missions.flatMap(m=>m.pickups.concat(m.rows.map(r=>r.dest))));
+const needsStation=f=>!f.value.trim() || f.state==="confirm" || !!resolvePlace(f.value).choices;
+function paintPast(){
+  PAST.list.forEach(s=>{
+    const u=s.ui; if(!u) return;
+    const {record, problems}=pastRecord(s), done=record.missions.filter(m=>m.done);
+    u.card.classList.toggle("off",!s.include && s.kind==="done");   // the others need their boxes ticked
+    u.check.checked=s.include;
+    const unpaid=done.filter(m=>!m.reward).length;
+    u.status.textContent=!s.include ? "Not ticked" : problems.length ? "Needs a look" : "Will be saved";
+    u.status.className="log-status pill "+(!s.include?"":problems.length?"mixed":"clean");
+    u.sum.textContent=[`${s.missions.length} contract${s.missions.length===1?"":"s"}`,
+      !done.length ? "" : unpaid===done.length ? "no reward yet" : `${aUEC(record.payout)}${unpaid?` (${unpaid} without a reward)`:""}`,
+      !done.length ? "" : doneScu(record) ? `${doneScu(record)} SCU known` : "SCU unknown"].filter(Boolean).join(" · ");
+    const room=shipRoom(s.ship.trim()), scu=doneScu(record);
+    u.room.textContent=room!==null && scu>room ? `${scu} SCU is more than this ship holds (${room}): several runs, or another ship.` : "";
+    u.problem.textContent=s.include ? problems.join(" ") : "";
+    s.missions.forEach(m=>{
+      const fields=m.pickups.concat(m.rows.map(r=>r.dest));
+      fields.forEach(paintPlace);
+      const check=fields.filter(needsStation).length, blank=m.rows.filter(r=>!String(r.scu).trim()).length;
+      m.ui.summary.textContent="Stations and SCU"+(check||blank?` (${[check?`${check} station${check===1?"":"s"} to check`:"", blank?`${blank} SCU unknown`:""].filter(Boolean).join(", ")})`:"");
+      const pay=parseAmount(m.reward);
+      m.ui.reward.classList.toggle("need",pay===null||pay<0);
+    });
+  });
+  const ready=PAST.list.filter(s=>s.include && !pastRecord(s).problems.length).length;
+  const save=document.getElementById("past-save");
+  save.textContent=ready ? `Save ${ready} ticked haul${ready===1?"":"s"} to history` : "Tick a haul to save it";
+  save.disabled=!ready;
+}
+function pastInput(cls,value,label,onInput,hint=label){
+  const i=logEl("input",cls); i.type="text"; i.value=value; i.setAttribute("aria-label",label); i.placeholder=hint; i.autocomplete="off";
+  i.addEventListener("input",()=>{ onInput(i.value); paintPast(); });
+  return i;
+}
+function pastCard(s,parent){
+  const card=logEl("div","log-card"), head=logEl("div","log-head"), body=logEl("div","log-body");
+  const check=logEl("input"); check.type="checkbox"; check.setAttribute("aria-label",`Save the haul of ${fullDay(s.start)}`);
+  check.onchange=()=>{ s.include=check.checked; paintPast(); };
+  const sum=logEl("span","log-when"), status=logEl("span","log-status pill");
+  head.append(check, logEl("span","log-title",`${fullDay(s.start)}, ${new Date(s.start).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}`), sum, status);
+  card.append(head,body); parent.append(card);
+  s.notes.forEach(n=>body.append(logEl("div","log-note need",n)));
+  const top=logEl("div","log-row"); body.append(top);
+  top.append(logEl("span","log-word","Ship"));
+  const ship=pastInput("log-comm",s.ship,"Ship",v=>s.ship=v,"Ship (optional)");
+  ship.id=`past-ship-${++PAST.serial}`; top.append(ship);
+  createCombo({input:ship, key:ship.id, noun:"ship", emptyText:"Not in the list. Your text will be used as typed.",
+    items:SHIPS.map(([n,c])=>({id:n, name:n, tag:`${c} SCU`, fold:foldName(n)})),
+    current:()=>ship.value.trim()||null,
+    pick:item=>{ ship.value=s.ship=item.name; paintPast(); }});
+  top.append(logEl("span","log-word","Minutes"));
+  top.append(pastInput("log-scu",s.minutes,"Time taken in minutes",v=>s.minutes=v,"optional"));
+  const room=logEl("div","log-note need"); body.append(room);
+
+  s.missions.forEach(m=>{
+    const box=logEl("div","past-mission"), line=logEl("div","past-line");
+    const tick=logEl("label","fin-tick"), done=logEl("input"); done.type="checkbox"; done.checked=m.done;
+    done.onchange=()=>{ m.done=done.checked; if(m.done && s.kind==="open") s.include=true; paintPast(); };
+    const cargo=m.rows.map(r=>r.commodity||"unknown cargo");
+    const words=logEl("span"); words.append(logEl("b","",m.title), logEl("small","",`${[...new Set(cargo)].join(", ")}${m.lost?" · abandoned or failed":""}`));
+    tick.append(done,words); done.setAttribute("aria-label",`Completed: ${m.title}`);
+    const reward=pastInput("fin-pay",m.reward,`Reward for ${m.title}`,v=>{ m.reward=v; },"reward");
+    reward.inputMode="decimal";
+    line.append(tick,reward); box.append(line);
+    if(m.payNote) box.append(logEl("div","log-note",m.payNote));
+    const more=logEl("details"), summary=logEl("summary"); more.append(summary); box.append(more); body.append(box);
+    m.ui={summary,reward};
+    m.pickups.forEach((f,i)=>{
+      const row=logEl("div","log-row"); more.append(row);
+      row.append(logEl("span","log-word",m.pickups.length>1?`Pickup ${i+1}`:"Pickup"));
+      logPlaceInput(row,f,"Pickup station",paintPast,pastFields);
+    });
+    m.rows.forEach(r=>{
+      const row=logEl("div","log-row"); more.append(row);
+      row.append(pastInput("log-scu",r.scu,`SCU of ${r.commodity||"cargo"}`,v=>r.scu=v,"SCU"), logEl("span","log-word",`${r.commodity||"unknown cargo"} to`));
+      logPlaceInput(row,r.dest,"Destination",paintPast,pastFields);
+    });
+  });
+  const problem=logEl("div","log-note need"); body.append(problem);
+  s.ui={card,check,status,sum,room,problem};
+}
+function drawPast(){
+  const box=document.getElementById("past-results"); box.innerHTML="";
+  const done=PAST.list.filter(s=>s.kind==="done"), open=PAST.list.filter(s=>s.kind==="open");
+  done.slice().reverse().forEach(s=>pastCard(s,box));
+  if(open.length){
+    const more=logEl("details","hist-more");
+    const n=open.reduce((a,s)=>a+s.missions.length,0);
+    more.append(logEl("summary","",`${n} contract${n===1?"":"s"} with no ending logged`),
+      logEl("div","log-note","The log doesn't say whether you finished these. Tick only the ones you did."));
+    open.slice().reverse().forEach(s=>pastCard(s,more));
+    box.append(more);
+  }
+  document.getElementById("past-save").hidden=!PAST.list.length;
+  paintPast();
+}
+function pastSummary(){
+  const {saved,current,lost}=PAST.skipped, n=PAST.list.filter(s=>s.kind==="done").length, files=PAST.files.size;
+  return [`${n?n:"No"} finished haul${n===1?"":"s"} to look over, from ${files} log file${files===1?"":"s"}.`,
+    saved?`${saved} contract${saved===1?" is":"s are"} already in your history.`:"",
+    current?`${current} in your mission list left out; use Finish haul for ${current===1?"it":"those"}.`:"",
+    lost?`${lost} abandoned or failed on ${lost===1?"its":"their"} own left out.`:"",
+    n?"Check each one before you save it. Unconfirmed stations are left out of your station and route totals.":"Add Game.log and the files in logbackups."
+  ].filter(Boolean).join(" ");
+}
+function buildPast(){
+  const found=parseGameLogs([...PAST.files.values()]);
+  learnCommodities(found.cargo);
+  found.named.forEach(({dest,pos})=>{ const r=resolvePlace(LOG_NAMES[dest]||dest); if(r.place) logRemember(r.place.name,pos,"log"); });
+  const {list,skipped}=suggestHauls(found, readHistory(), document.getElementById("missions").value);
+  const before=new Map(PAST.list.map(s=>[s.key,s]));
+  PAST.list=list.map(s=>before.get(s.key)||s);   // keeps what you've already typed
+  PAST.skipped=skipped;
+  pastNote(pastSummary());
+  drawPast();
+}
+function pastNote(text,need){
+  const note=document.getElementById("past-note");
+  note.textContent=text; note.className=need?"log-note need":"log-note";
+}
+async function readPast(list){
+  const logs=[...list].filter(f=>/\.log$/i.test(f.name));
+  if(!logs.length){ pastNote("Choose .log files, such as Game.log.",true); return; }
+  let failed=0;
+  for(let i=0;i<logs.length;i++){
+    const f=logs[i];
+    pastNote(`Reading ${i+1} of ${logs.length}…`);
+    try{ PAST.files.set(`${f.name}|${f.size}`, {name:f.name, text:slimLog(await f.text())}); }
+    catch(e){ failed++; }
+  }
+  if(!PAST.files.size){ pastNote("Couldn't read those files. Choose them again.",true); return; }
+  buildPast();
+  if(failed) pastNote(`${pastSummary()} ${failed} file${failed===1?"":"s"} couldn't be read.`,true);
+}
+function savePast(){
+  const ready=PAST.list.filter(s=>s.include).map(s=>({s,...pastRecord(s)})).filter(x=>!x.problems.length);
+  if(!ready.length) return;
+  let added;
+  try{ added=mergeHistory(ready.map(x=>x.record)); }
+  catch(e){ pastNote("This browser couldn't save those hauls. Its storage may be full or blocked.",true); return; }
+  ready.forEach(({s})=>s.missions.forEach(m=>m.pickups.concat(m.rows.map(r=>r.dest)).forEach(f=>{ if(f.byUser) logRemember(normalizeLoc(f.value),f.pos,"user"); })));
+  const gone=new Set(ready.map(x=>x.s));
+  PAST.list=PAST.list.filter(s=>!gone.has(s));
+  drawPast();
+  pastNote(`Added ${added} haul${added===1?"":"s"} to your history.${PAST.list.some(s=>s.kind==="done")?" The rest are still here.":""}`);
+  renderHistory();
+}
+function closePast(){
+  PAST.files.clear(); PAST.list=[]; PAST.skipped=null;
+  document.getElementById("past-results").innerHTML="";
+  document.getElementById("past-box").hidden=true;
+  pastNote("");
+}
+function initPast(){
+  const box=document.getElementById("past-box"), file=document.getElementById("past-file"), drop=document.getElementById("past-drop");
+  const helper=document.getElementById("past-helper");
+  document.getElementById("hist-logs").onclick=()=>{
+    if(!box.hidden){ closePast(); return; }
+    box.hidden=false; helper.hidden=!LOG_UI.helper;
+    document.getElementById("past-save").hidden=true;
+  };
+  document.getElementById("past-pick").onclick=()=>file.click();
+  file.onchange=()=>readPast(file.files).then(()=>{ file.value=""; });
+  drop.addEventListener("dragover",e=>{ e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+  drop.addEventListener("drop",e=>{ e.preventDefault(); drop.classList.remove("over"); readPast(e.dataTransfer.files); });
+  helper.onclick=async()=>{
+    const data=await logLoadHelper();
+    if(!data){ pastNote("The Start Planner window's log data isn't there any more. Choose the files instead.",true); return; }
+    data.files.forEach(f=>PAST.files.set(`helper|${f.name}`, {name:f.name, text:slimLog(String(f.text))}));
+    buildPast();
+  };
+  document.getElementById("past-save").onclick=savePast;
+  document.getElementById("past-close").onclick=closePast;
+}
+
 // browsers may restore the chosen ship after load; bring the visible controls in line
 window.addEventListener("pageshow",()=>setTimeout(()=>{ syncModuleBar(); syncShipSearch(); checkGridSum(); },0));
 
@@ -3768,6 +4131,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   attachLocationPicker(document.getElementById("start"),"Search locations…");
   initLogImport();
   initHistory();
+  initPast();
   startHaul();
 });
 </script>
