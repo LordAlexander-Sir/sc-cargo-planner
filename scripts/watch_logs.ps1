@@ -22,7 +22,7 @@ $dataFile = Join-Path $app 'log-data.js'
 $remember = Join-Path $app 'log-folder.txt'
 
 # The only lines the planner reads.
-$wanted = [regex]'<CLocalMissionPhaseMarker::CreateMarker>|Added notification "(Contract (Accepted|Complete|Failed)|New Objective: Deliver)|<EndMission>|Projected Start Location is '
+$wanted = [regex]'<CLocalMissionPhaseMarker::CreateMarker>|Added notification "(Contract (Accepted|Complete|Failed)|New Objective: Deliver|Awarded )|<EndMission>|Projected Start Location is |releasing control token for'
 
 function Test-GameFolder([string]$folder) {
   return [bool]$folder -and [System.IO.File]::Exists([System.IO.Path]::Combine($folder, 'Game.log'))
