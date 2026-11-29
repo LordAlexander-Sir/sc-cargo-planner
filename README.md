@@ -60,6 +60,26 @@ Beside the grid cards, each trip shows the hold from above, **FRONT** at the top
 - `G1`, `G2`, ... are the planner's names, not the game's. Grids of the same size are
   numbered front to back, left to right; rename them to whatever your crew calls them.
 
+### Look-alike cargo
+
+The game only accepts each delivery's own cargo: Aluminum for Seraphim Station can't be
+turned in at Baijini Point. When one commodity is aboard for more than one destination,
+whether from one contract or several, the planner helps you keep the loads apart.
+
+- Each load gets a letter (**A**, **B**, ...). Cargo for the same destination shares a
+  letter, even from different pickups.
+- Look-alikes go on separate grids whenever there's room, splitting a stack if that's what
+  it takes.
+- A **Look-alike cargo** panel lists what each letter is, where it's from and bound, its
+  contract and its grid.
+- At each stop you're told what not to mix when loading, and which letter to take and which
+  to leave when unloading. The same letters show on the grid drawing and in the ledger.
+- If they must share a grid (a ship with only one, like the Anvil Asgard), a picture shows
+  where to put each pile: back, middle or front. The first one delivered goes nearest the
+  back. Pile sizes show their share of the grid in SCU; it doesn't fit the actual boxes.
+
+The letters can only help if you load that way: take one letter at a time from the pickup.
+
 ### Refreshing and closing the page
 
 Your haul is saved in your browser as you work: ship, module and grids, current location,

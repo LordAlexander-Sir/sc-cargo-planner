@@ -17,6 +17,7 @@ or open an issue or PR if you want to pick one up.
 | Crew split | ⬜ Not built |
 | Live Jobs that update for your crew (step 4) | ⬜ Not built. Bot or free service still undecided |
 | Top-down grid map | ✅ **Built**, with real positions where known |
+| Look-alike cargo (same commodity, different destinations) | ✅ **Built** |
 | Trade detours off the route | ⬜ Not built |
 
 ---
@@ -83,6 +84,16 @@ Details are in the [README](README.md#the-grid-drawing).
   Hercules, 600i Executive, Aurora Mk I SE).
 - Not built either: using the largest box size each grid accepts, which the Star Citizen
   Wiki lists and the refresh currently ignores.
+
+## Look-alike cargo
+
+**Built:** letters for loads of one commodity bound for different places, separate grids
+where there's room, take/leave instructions at each stop, and a stacking picture for a
+grid they have to share. See the README.
+
+**Possible next steps:** a stacking picture that fits real box sizes (the wiki gives the
+largest box each grid takes); letting the route order avoid carrying look-alikes together
+when that costs little distance.
 
 ## Extra cargo for spare space
 
