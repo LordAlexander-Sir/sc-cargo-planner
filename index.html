@@ -184,6 +184,28 @@ button:active { transform:scale(.98); }
 .ledger tr td:last-child { border-right:1px solid var(--border); border-radius:0 5px 5px 0; }
 .ledger tr:hover td { background:var(--cyan-dim); border-color:var(--border2); }
 
+/* ── ROUTE ORDER LIST ── */
+.rt-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; }
+.rt-head button { margin:0 0 0 auto; padding:6px 12px; }
+.rt-row { display:flex; align-items:center; gap:10px; padding:7px 10px; margin-bottom:5px; border:1px solid var(--border);
+  border-radius:5px; background:var(--surface2); }
+.rt-row[draggable="true"] { cursor:grab; }
+.rt-row.drop { border-color:var(--cyan); box-shadow:inset 0 3px 0 var(--cyan); }
+.rt-num { min-width:18px; font-weight:800; font-size:13px; color:var(--text-dim); }
+.rt-main { flex:1; min-width:0; }
+.rt-name { font-size:13px; font-weight:700; color:var(--text-bright); }
+.rt-name .pill { font-weight:400; }
+.rt-acts { font-size:12px; color:var(--text-dim); }
+.rt-btns { display:grid; grid-template-columns:repeat(3,32px); gap:4px; }
+.rt-btns button { margin:0; padding:6px 0; letter-spacing:0; }
+.rt-btns button.blocked, .rt-btns button.blocked:hover { opacity:.35; transform:none; }
+.rt-btns button:disabled { visibility:hidden; }
+.rt-msg { font-size:12px; border-radius:5px; padding:8px 12px; margin:8px 0 0; background:var(--cyan-dim); }
+.rt-msg.bad { background:var(--gold-dim); border:1px solid var(--gold); color:var(--gold); }
+.rt-addrow { display:flex; gap:8px; align-items:center; margin-top:8px; }
+.rt-addrow .combo { flex:1; max-width:340px; }
+.rt-addrow button { margin:0; white-space:nowrap; }
+
 .pill { font-size:10px; padding:2px 8px; border-radius:4px; background:var(--surface2); color:var(--text-dim); margin-left:6px; }
 .clean { background:var(--green-dim); color:var(--green); }
 .mixed { background:var(--gold-dim); color:var(--gold); }
@@ -310,17 +332,7 @@ G3 = 128"></textarea>
     <div>
       <label for="start">Current location (route starts here)</label>
       <input type="text" id="start">
-      <p style="font-size:12px;color:var(--text-dim);margin-top:10px;line-height:1.6">When you press <b>Build plan</b>, the best stop order is worked out for you from real station distances. No need to plan the route yourself.</p>
-      <details style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:10px 14px;margin-top:10px">
-        <summary>Override route order (optional)</summary>
-        <label style="margin-top:8px">One stop per line, in visit order. A location may repeat (e.g. Baijini at start &amp; end). Leave blank to auto-route.</label>
-        <textarea id="route" rows="4" placeholder="Baijini
-L1
-L2
-...
-Baijini"></textarea>
-        <button onclick="suggestRoute()" style="margin-top:6px">Preview auto route ⟲</button>
-      </details>
+      <p style="font-size:12px;color:var(--text-dim);margin-top:10px;line-height:1.6">When you press <b>Build plan</b>, the best stop order is worked out for you from real station distances. You can reorder the stops or add your own in the finished plan.</p>
     </div>
   </div>
   <details style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:10px 14px;margin:14px 0">
@@ -728,9 +740,13 @@ function leg(a,b){
 // What the router minimises: distance, plus a charge per jump.
 function dist(a,b){ const l=leg(a,b); return l.gm+l.jumps*LOCATION_DATA.jumpCost; }
 function routeCost(route){ let d=0; for(let i=0;i<route.length-1;i++) d+=dist(route[i],route[i+1]); return d; }
-function routeSummary(route){
+function routeTotals(route){
   let gm=0, jumps=0;
   for(let i=0;i<route.length-1;i++){ const l=leg(route[i],route[i+1]); gm+=l.gm; jumps+=l.jumps; }
+  return {gm,jumps};
+}
+function routeSummary(route){
+  const {gm,jumps}=routeTotals(route);
   return `~${Math.round(gm)} Gm`+(jumps?`, ${jumps} jump${jumps!==1?"s":""}`:"");
 }
 
@@ -794,17 +810,6 @@ function twoOpt(route, items){
   return best;
 }
 function dedupeConsec(route){ return route.filter((v,i)=>i===0||v!==route[i-1]); }
-
-function suggestRoute(){
-  const out=document.getElementById("out");
-  try{
-    const {items}=parseMissions(document.getElementById("missions").value);
-    const start=normalizeLoc(document.getElementById("start").value.trim()||items[0].pickup);
-    const route=dedupeConsec(twoOpt(greedyRoute(items, start), items));
-    document.getElementById("route").value=route.join("\n");
-    out.innerHTML=`<div class="ok">Suggested a route of ${route.length} stops, ${routeSummary(route)}. Review it, then press <b>Build plan</b>.</div>`;
-  }catch(e){ out.innerHTML=`<div class="err"><b>Couldn't suggest a route:</b><br>${e.message}</div>`; }
-}
 
 function parseGrids(t){
   const g=[];
@@ -1057,7 +1062,9 @@ function badge(it,color){ return `<span class="badge" style="background:${color[
 // plan it and, if per-grid packing fails, peel the largest stack back out and retry.
 // A single stack <= total capacity always packs (it splits across grids), so the
 // peel loop always terminates with flyable trips.
-function buildTrips(items, grids, startLoc){
+// `finish` may swap in the player's own stop order; the next trip starts where that one ends.
+// Which cargo goes on which trip is decided from the automatic routes alone.
+function buildTrips(items, grids, startLoc, finish){
   const shipCap=grids.reduce((a,b)=>a+b[1],0);
   const oversized=items.find(it=>it.scu>shipCap);
   if(oversized) throw new Error(`${oversized.mission} ${oversized.commodity} is a single ${oversized.scu} SCU delivery, which is bigger than your ship's entire ${shipCap} SCU capacity even empty. It can't be split across trips — it needs a bigger ship.`);
@@ -1075,8 +1082,9 @@ function buildTrips(items, grids, startLoc){
       let mi=0; batch.forEach((it,i)=>{ if(it.scu>batch[mi].scu) mi=i; });
       leftover.push(batch.splice(mi,1)[0]);
     }
-    trips.push({items:batch.slice(), route, res});
-    cur=route[route.length-1];
+    const trip=finish ? finish(batch.slice(), route, res, trips.length) : {items:batch.slice(), route, res};
+    trips.push(trip);
+    cur=trip.route[trip.route.length-1];
     remaining=leftover.sort((a,b)=>b.scu-a.scu);
   }
   return trips;
@@ -1309,19 +1317,37 @@ function pkToggleIllegal(on){ PK.illegal=on; pkRepaint(); }
 // ── Interactive per-trip render + drag-to-grid load editor ──
 const EDIT={}; let EID_SEQ=0;
 
-function renderTrip(grids, route, items, color, heading, res, missions){
-  const eid="e"+(EID_SEQ++);
-  const ctx={eid, grids, route, stacks:res.items, color, missions:missions||[],
+// `trip` is {items, route, res, order, auto, fail}; `kept` is what to carry over from before a
+// route change (open panels and hand-placed cargo).
+function renderTrip(grids, trip, n, color, heading, missions, kept){
+  const eid="e"+(EID_SEQ++), {items, route, res}=trip;
+  const ctx={eid, trip:n, grids, route, order:trip.order, autoRoute:trip.auto, fail:trip.fail, routeMsg:null,
+             stacks:res.items, color, missions:missions||[],
              heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null, pinned:new Set()};
   ctx.autoGrid={}; res.items.forEach(it=>ctx.autoGrid[it._id]=it.grid);   // baseline for the reset button
+  if(kept){
+    ctx.pk=kept.pk; ctx.expanded=kept.expanded;
+    if(!ctx.fail){
+      kept.pins.forEach(pin=>{
+        const it=ctx.stacks.find(w=>w._uid===pin.uid && w.scu===pin.scu && !ctx.pinned.has(w._id));
+        if(it){ it.grid=pin.grid; ctx.pinned.add(it._id); }
+      });
+      if(ctx.pinned.size) arrange(ctx);
+    }
+  }
   EDIT[eid]=ctx;
-  return {html:`<div id="trip-${eid}">`+tripInner(ctx)+`</div>`, errors:res.errors};
+  return `<div id="trip-${eid}">`+tripInner(ctx)+`</div>`;
 }
 
 // Full inner HTML for a trip, rebuilt from the CURRENT grid assignments so drag edits show
 // up everywhere (status, grid loads, route cards, ledger) at once.
 function tripInner(ctx){
   const {grids, route, stacks, color}=ctx;
+  if(ctx.fail){
+    return (ctx.heading?`<h2>${ctx.heading}</h2>`:"")+
+      `<div class="err"><b>This stop order doesn't fit your grids — do not fly this:</b><br>${pkEsc(ctx.fail)}</div>`+
+      routeEditorHTML(ctx);
+  }
   const sim=simulate(grids, route, stacks);
   const total=stacks.reduce((a,b)=>a+b.scu,0);
   const shipCap=grids.reduce((a,b)=>a+b[1],0);
@@ -1333,8 +1359,9 @@ function tripInner(ctx){
   html+=`<div class="panel"><b>Summary</b> &middot; total cargo ${total} SCU of ${shipCap} ship capacity &middot; route ${routeSummary(route)}<br>`;
   html+=`<span style="font-size:13px;color:var(--text-dim)">Per destination: `+Object.entries(dt).sort().map(([k,v])=>`${k} ${v}`).join(" · ")+`</span><br>`;
   html+=`<span style="font-size:13px;color:var(--text-dim)">Peak grid load: `+sim.names.map(n=>`${n} ${sim.peak[n]}/${sim.cap[n]}`).join(" · ")+`</span></div>`;
+  html+=routeEditorHTML(ctx);
   html+=editorHTML(ctx, sim);
-  html+=`<h3 style="font-size:14px;margin:10px 0 6px">Route</h3>`+stopsHTML(sim.stops, color);
+  html+=`<h3 style="font-size:14px;margin:10px 0 6px">Route</h3>`+stopsHTML(sim.stops, color, ctx.order);
   html+=ledgerHTML(stacks, ctx.itemCount);
   html+=pickupsHTML(ctx);
   return html;
@@ -1364,7 +1391,7 @@ function editorHTML(ctx, sim){
   h+=`</div><div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12px">Grids</b>`+
      `<select onchange="leViewStop('${eid}',this.value)" style="width:auto;display:inline-block;font-size:12px;padding:4px 8px">`+
        `<option value="">Whole trip (peak load)</option>`+
-       sim.stops.map(st=>`<option value="${st.s}"${vs===st.s?" selected":""}>At stop ${st.s+1} — ${st.loc}</option>`).join("")+
+       sim.stops.map(st=>`<option value="${st.s}"${vs===st.s?" selected":""}>At stop ${st.s+1} — ${pkEsc(st.loc)}</option>`).join("")+
      `</select>`+
      (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red)">✗ ${sim.errors.length} problem(s)</span>`
                        :`<span class="pill clean">✓ layout valid</span>`)+
@@ -1384,18 +1411,20 @@ function editorHTML(ctx, sim){
   h+=`</div></div>`;
   return h;
 }
-function stopsHTML(stops, color){
+function stopsHTML(stops, color, order){
   let html="";
   stops.forEach(st=>{
     const grpPull={}, grpLoad={};
     st.pulls.forEach(it=>{(grpPull[it.grid]=grpPull[it.grid]||[]).push(it);});
     st.loads.forEach(it=>{(grpLoad[it.grid]=grpLoad[it.grid]||[]).push(it);});
-    if(!st.pulls.length && !st.loads.length && st.s!==0) return;
+    const idle=!st.pulls.length && !st.loads.length, yours=order && order[st.s] && order[st.s].added;
+    if(idle && !yours && st.s!==0) return;
     const jumped=st.s>0 && leg(stops[st.s-1].loc, st.loc).jumps>0, here=positionOf(st.loc);
-    html+=`<div class="panel"><div class="stop-name">Stop ${st.s+1} — ${st.loc}`+
+    html+=`<div class="panel"><div class="stop-name">Stop ${st.s+1} — ${pkEsc(st.loc)}`+
       (jumped&&here?` <span class="pill mixed">jump to ${LOCATION_DATA.systems[here.sys]}</span>`:"")+`</div>`;
     Object.keys(grpPull).sort().forEach(g=>{ html+=`<div class="action">Pull off <b>${g}</b>:</div><div class="flex-badges">`+merge(grpPull[g]).map(it=>badge(it,color)).join("")+`</div>`; });
     Object.keys(grpLoad).sort().forEach(g=>{ html+=`<div class="action">Load onto <b>${g}</b>:</div><div class="flex-badges">`+merge(grpLoad[g]).map(it=>badge(it,color)).join("")+`</div>`; });
+    if(idle && yours) html+=`<div class="action">Your stop: nothing to load or unload</div>`;
     html+=`</div>`;
   });
   return html;
@@ -1409,7 +1438,7 @@ function ledgerHTML(stacks, itemCount){
 }
 
 // editor interaction handlers
-function refreshTrip(eid){ const el=document.getElementById("trip-"+eid); if(el) el.innerHTML=tripInner(EDIT[eid]); }
+function refreshTrip(eid){ const el=document.getElementById("trip-"+eid); if(el){ el.innerHTML=tripInner(EDIT[eid]); hydrateRoute(el); } }
 function leViewStop(eid,v){ EDIT[eid].viewStop=(v===""?null:+v); refreshTrip(eid); }
 function leReset(eid){ const c=EDIT[eid];
   try{ const res=plan(c.grids, c.route, c.origItems); c.stacks=res.items; c.autoGrid={}; res.items.forEach(it=>c.autoGrid[it._id]=it.grid); }
@@ -1427,8 +1456,9 @@ function leMove(eid,id,grid){ const c=EDIT[eid]; const it=c.stacks.find(w=>w._id
 // Keep the hand-moved (pinned) stacks where the player put them, then auto-arrange every
 // other stack around them — the planner's one-dest-per-grid / capacity scoring, run only on
 // the un-pinned cargo so a manual tweak propagates through the rest of the load.
-function leRefit(eid){
-  const c=EDIT[eid]; const {grids, route, stacks}=c;
+function leRefit(eid){ const c=EDIT[eid]; arrange(c); c.sel=null; refreshTrip(eid); }
+function arrange(c){
+  const {grids, route, stacks}=c;
   const cap={}; const names=grids.map(g=>g[0]); grids.forEach(([n,x])=>cap[n]=x);
   const L=route.length;
   const timeline={}, destsOn={};
@@ -1447,7 +1477,182 @@ function leRefit(eid){
     else cands=names.slice().sort((a,b)=>room(b,it)-room(a,it));   // best effort if the pins leave no clean fit
     commit(cands[0], it);
   });
-  c.sel=null; refreshTrip(eid);
+}
+
+// ── Route order ──
+// The player's own stop order for each trip (by trip number), without the starting stop:
+// [{loc, added}], where `added` marks a stop they put in themselves.
+const ROUTE_ORDERS={};
+let PLAN=null;                       // what the last "Build plan" read from the form
+
+const routeStop=(loc,added=false)=>({loc,added});
+const insertStop=(order,i,stop)=>[...order.slice(0,i),stop,...order.slice(i)];
+// two visits to one place in a row are one stop
+function joinStops(order){
+  return order.reduce((out,s)=>{
+    const last=out[out.length-1];
+    if(last && last.loc===s.loc) out[out.length-1]=routeStop(s.loc, last.added&&s.added);
+    else out.push(s);
+    return out;
+  },[]);
+}
+// Fits a saved order to the cargo now being planned: drops stops nothing needs any more (keeping
+// the ones you added), then puts new pickups and deliveries where they add the least distance.
+// Returns null if the saved order has nothing to do with this cargo.
+function fitOrder(saved, start, items){
+  const needed=new Set(items.flatMap(it=>[it.pickup,it.dest]));
+  if(!saved.some(s=>!s.added && needed.has(s.loc))) return null;
+  let order=joinStops([routeStop(start), ...saved.filter(s=>s.added || needed.has(s.loc))]);
+  for(const it of items){
+    if(routeValid(order.map(s=>s.loc),[it])) continue;
+    let best=null, bestCost=Infinity;
+    const consider=cand=>{
+      const route=cand.map(s=>s.loc);
+      if(!routeValid(route,[it])) return;
+      const d=routeCost(route);
+      if(d<bestCost-1e-9 || (d<bestCost+1e-9 && cand.length<best.length)){ best=cand; bestCost=d; }
+    };
+    for(let i=1;i<=order.length;i++){
+      consider(insertStop(order,i,routeStop(it.dest)));                 // only the delivery is missing
+      const withPickup=insertStop(order,i,routeStop(it.pickup));
+      consider(withPickup);                                             // only the pickup is missing
+      for(let j=i+1;j<=withPickup.length;j++) consider(insertStop(withPickup,j,routeStop(it.dest)));
+    }
+    order=best || order.concat(routeStop(it.pickup), routeStop(it.dest));
+  }
+  return joinStops(order);
+}
+// One trip, flown in your order if you've set one, else in the automatic order.
+function routeTrip(grids, items, start, auto, autoRes, n){
+  let order=ROUTE_ORDERS[n] && fitOrder(ROUTE_ORDERS[n], start, items);
+  if(order) ROUTE_ORDERS[n]=order.slice(1);
+  else { delete ROUTE_ORDERS[n]; order=auto.map(loc=>routeStop(loc)); }
+  const route=order.map(s=>s.loc), trip={items, route, order, auto};
+  try{ trip.res=!ROUTE_ORDERS[n] && autoRes ? autoRes : plan(grids, route, items); }
+  catch(e){
+    trip.fail=e.message;
+    trip.res={items:items.map(it=>({...it})), errors:[e.message]};      // still counted as planned cargo
+  }
+  return trip;
+}
+
+// What happens at each stop, worked out the way the planner does it: cargo is loaded at the first
+// visit to its pickup and unloaded at the next visit to its destination.
+function stopActions(route, items){
+  const stops=route.map(()=>({load:{}, unload:{}, change:0}));
+  const note=(list,it)=>list[it.commodity]=(list[it.commodity]||0)+it.scu;
+  items.forEach(it=>{
+    const from=route.indexOf(it.pickup), to=from<0 ? -1 : route.indexOf(it.dest,from+1);
+    if(from>=0){ note(stops[from].load,it); stops[from].change+=it.scu; }
+    if(to>=0){ note(stops[to].unload,it); stops[to].change-=it.scu; }
+  });
+  let aboard=0;
+  stops.forEach(s=>s.aboard=aboard+=s.change);
+  return stops;
+}
+// Why this order can't be flown, or "" if it can.
+function orderProblem(order, items){
+  const route=order.map(s=>s.loc), it=items.find(it=>!routeValid(route,[it]));
+  return it ? `${it.scu} SCU ${it.commodity} has to be picked up at ${it.pickup} before it's delivered to ${it.dest}.` : "";
+}
+const moveStop=(order,from,to)=>{ const next=order.slice(); next.splice(to,0,...next.splice(from,1)); return next; };
+
+function routeEditorHTML(ctx){
+  const {eid, route, order, autoRoute, origItems:items}=ctx;
+  const cap=ctx.grids.reduce((a,g)=>a+g[1],0), acts=stopActions(route,items);
+  const custom=!!ROUTE_ORDERS[ctx.trip];
+  let compare="";
+  if(custom){
+    const mine=routeTotals(route), auto=routeTotals(autoRoute);
+    const gm=Math.round(mine.gm)-Math.round(auto.gm), jumps=mine.jumps-auto.jumps, signed=n=>(n>0?"+":"−")+Math.abs(n);
+    const diff=[gm?`${signed(gm)} Gm`:"", jumps?`${signed(jumps)} jump${Math.abs(jumps)!==1?"s":""}`:""].filter(Boolean).join(", ");
+    compare=`<span class="pill mixed">your order</span><span class="pill">${diff?`${diff} vs. auto`:"same distance as auto"}</span>`+
+      `<button onclick="routeAuto('${eid}')" data-rt="auto">Back to auto</button>`;
+  }
+  let h=`<div class="panel"><div class="rt-head"><b>Route order</b><span style="font-size:13px;color:var(--text-dim)">${routeSummary(route)}</span>${compare}</div>`;
+  order.forEach((stop,i)=>{
+    const a=acts[i], list=o=>Object.entries(o).map(([name,scu])=>`${scu} ${pkEsc(name)}`).join(", ");
+    const doing=[Object.keys(a.unload).length?`unload ${list(a.unload)}`:"", Object.keys(a.load).length?`load ${list(a.load)}`:""].filter(Boolean);
+    const idle=!doing.length;
+    const button=(act,label,title,j)=>{
+      if(!i || j===0 || j===order.length) return `<button disabled aria-hidden="true">${label}</button>`;
+      const why=orderProblem(j===null ? order.filter((_,x)=>x!==i) : moveStop(order,i,j), items);
+      return `<button class="${why?"blocked":""}" data-rt="${act}${i}" aria-label="${title} ${pkEsc(stop.loc)}" title="${pkEsc(why||title)}" `+
+        (j===null ? `onclick="routeRemove('${eid}',${i})"` : `onclick="routeMove('${eid}',${i},${j},'${act}')"`)+`>${label}</button>`;
+    };
+    h+=`<div class="rt-row"`+(i?` draggable="true" ondragstart="routeDrag(event,'${eid}',${i})" ondragover="routeOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="routeDrop(event,'${eid}',${i})"`:"")+`>`+
+      `<span class="rt-num">${i+1}</span><div class="rt-main"><div class="rt-name">${pkEsc(stop.loc)}`+
+      (i?"":`<span class="pill">start</span>`)+(stop.added?`<span class="pill">your stop</span>`:"")+
+      (positionOf(stop.loc)?"":`<span class="pill mixed">unknown place</span>`)+`</div>`+
+      `<div class="rt-acts">${doing.join(" · ")||"nothing to load or unload"} · ${a.aboard}/${cap} SCU aboard</div></div>`+
+      `<div class="rt-btns">${button("up","↑","Move up",i-1)}${button("down","↓","Move down",i+1)}`+
+      (stop.added||idle ? button("remove","✕","Remove",null) : `<button disabled aria-hidden="true">✕</button>`)+`</div></div>`;
+  });
+  if(ctx.routeMsg) h+=`<div class="rt-msg${ctx.routeMsg.bad?" bad":""}" role="status">${pkEsc(ctx.routeMsg.text)}</div>`;
+  return h+`<div class="rt-addrow"><input type="text" class="rt-add" aria-label="Stop to add"><button onclick="routeAdd('${eid}')">+ Add stop</button></div></div>`;
+}
+function hydrateRoute(el){
+  el.querySelectorAll("input.rt-add").forEach(input=>{
+    const eid=input.closest("[id^=trip-]").id.slice(5);
+    attachLocationPicker(input,"Add a stop: search or type");
+    input.addEventListener("keydown",e=>{ if(e.key==="Enter" && !input.parentNode.querySelector(".combo-pop:not([hidden])")) routeAdd(eid); });
+  });
+}
+function routeSay(eid,text,bad){ EDIT[eid].routeMsg={text,bad}; refreshTrip(eid); }
+// Applies a changed order if it can be flown, otherwise says why not.
+function routeApply(eid, next, message, focus){
+  const c=EDIT[eid], why=orderProblem(next,c.origItems);
+  if(why){ routeSay(eid,`Can't do that: ${why}`,true); return; }
+  const order=joinStops(next);
+  const isAuto=!order.some(s=>s.added) && order.map(s=>s.loc).join("\n")===c.autoRoute.join("\n");
+  if(isAuto) delete ROUTE_ORDERS[c.trip]; else ROUTE_ORDERS[c.trip]=order.slice(1);
+  redraw(c.trip, message, focus);
+}
+function routeMove(eid,from,to,act){
+  const order=EDIT[eid].order;
+  if(from<1 || to<1 || to>=order.length) return;
+  routeApply(eid, moveStop(order,from,to), "", act && act+to);
+}
+function routeRemove(eid,i){
+  const order=EDIT[eid].order;
+  routeApply(eid, order.filter((_,x)=>x!==i), `Removed ${order[i].loc}.`);
+}
+function routeAdd(eid){
+  const c=EDIT[eid], input=document.querySelector(`#trip-${eid} input.rt-add`), typed=input.value.trim();
+  if(!typed){ input.focus(); return; }
+  const loc=normalizeLoc(typed);
+  let best=null, bestCost=Infinity, at=0;
+  for(let i=1;i<=c.order.length;i++){
+    if(c.order[i-1].loc===loc || (c.order[i] && c.order[i].loc===loc)) continue;   // would merge into that visit
+    const cand=insertStop(c.order,i,routeStop(loc,true)), d=routeCost(cand.map(s=>s.loc));
+    if(d<bestCost){ best=cand; bestCost=d; at=i; }
+  }
+  if(!best){ routeSay(eid,`${loc} is already on the route, with no other place to visit it again.`,true); return; }
+  routeApply(eid, best, `Added ${loc} as stop ${at+1}, the shortest place for it. Move it if you want it somewhere else.`+
+    (positionOf(loc)?"":" It isn't a known location, so its distance is a guess."), "up"+at);
+}
+function routeAuto(eid){ const n=EDIT[eid].trip; delete ROUTE_ORDERS[n]; redraw(n,"Back to the automatic order."); }
+function routeDrag(ev,eid,i){ ev.dataTransfer.setData("text/plain",`route:${eid}:${i}`); ev.dataTransfer.effectAllowed="move"; }
+function routeOver(ev,el){ ev.preventDefault(); el.classList.add("drop"); }
+function routeDrop(ev,eid,to){
+  ev.preventDefault();
+  const [kind,from,i]=(ev.dataTransfer.getData("text/plain")||"").split(":");
+  ev.currentTarget.classList.remove("drop");
+  if(kind==="route" && from===eid && +i!==to) routeMove(eid,+i,to);
+}
+// Re-plans after a route change without moving the page or closing what was open.
+function redraw(trip, message, focus){
+  const kept={};
+  Object.values(EDIT).forEach(c=>kept[c.trip]={pk:c.pk, expanded:c.expanded,
+    pins:[...c.pinned].map(id=>c.stacks.find(w=>w._id===id)).map(it=>({uid:it._uid, scu:it.scu, grid:it.grid}))});
+  const y=window.scrollY;
+  draw(kept);
+  const c=Object.values(EDIT).find(c=>c.trip===trip);
+  if(!c) return;
+  if(message) routeSay(c.eid,message);
+  window.scrollTo(window.scrollX,y);
+  const el=focus && document.querySelector(`#trip-${c.eid} [data-rt="${focus}"]`);
+  if(el) el.focus({preventScroll:true});
 }
 
 function run(){
@@ -1455,9 +1660,24 @@ function run(){
   try{
     const grids=parseGrids(document.getElementById("grids").value);
     const {items, missions}=parseMissions(document.getElementById("missions").value);
+    // tag each input stack so we can reconcile the plan against it later
+    items.forEach((it,i)=>it._uid=i);
+    const startLoc=normalizeLoc(document.getElementById("start").value.trim()||items[0].pickup);
+    PLAN={grids, items, missions, startLoc};
+    draw();
+  }catch(e){
+    out.innerHTML=`<div class="err"><b>Couldn't build the plan:</b><br>${e.message}</div>`;
+  }
+}
+
+function draw(kept={}){
+  const out=document.getElementById("out");
+  try{
+    const {grids, items, missions, startLoc}=PLAN;
     const color=colorFor(missions);
     const shipCap=grids.reduce((a,b)=>a+b[1],0);
     const total=items.reduce((a,b)=>a+b.scu,0);
+    Object.keys(EDIT).forEach(id=>delete EDIT[id]);
 
     let html="";
     // parse sanity check — flag stations that didn't resolve (typos / unknown names)
@@ -1478,22 +1698,16 @@ function run(){
         `<div style="margin-top:8px"><button onclick="logEarnings(${totalReward})">Add to earnings log ↓</button></div></div>`;
     }
 
-    // tag each input stack so we can reconcile the plan against it later
-    items.forEach((it,i)=>it._uid=i);
-
+    let trips;
     if(total<=shipCap){
-      const startLoc=normalizeLoc(document.getElementById("start").value.trim()||items[0].pickup);
-      const manual=document.getElementById("route").value.split(/\n/).map(s=>s.trim()).filter(Boolean).map(normalizeLoc);
-      const route=manual.length?manual:dedupeConsec(twoOpt(greedyRoute(items, startLoc), items));
-      const res=plan(grids, route, items);
-      const recon=reconcile(items, [{items, res}]);
+      const auto=dedupeConsec(twoOpt(greedyRoute(items, startLoc), items));
+      trips=[routeTrip(grids, items, startLoc, auto, null, 0)];
+      const recon=reconcile(items, trips);
       if(recon.length) html+=`<div class="err"><b>Integrity check failed (${recon.length}) — do not fly this:</b><br>`+recon.map(e=>"• "+e).join("<br>")+`</div>`;
-      html+=renderTrip(grids, route, items, color, null, res, missions).html;
+      html+=renderTrip(grids, trips[0], 0, color, null, missions, kept[0]);
     } else {
-      // Doesn't fit in one trip — auto-split into flyable round trips and auto-route each
-      // one (the manual Route box is ignored in this mode).
-      const startLoc=normalizeLoc(document.getElementById("start").value.trim()||items[0].pickup);
-      const trips=buildTrips(items, grids, startLoc);
+      // Doesn't fit in one trip — auto-split into flyable round trips, each with its own route.
+      trips=buildTrips(items, grids, startLoc, (batch, auto, res, n)=>routeTrip(grids, batch, auto[0], auto, res, n));
       const recon=reconcile(items, trips);
       const tripErrs=trips.reduce((a,t)=>a+t.res.errors.length,0);
       if(!recon.length && !tripErrs){
@@ -1502,13 +1716,15 @@ function run(){
         if(recon.length) html+=`<div class="err"><b>Whole-haul integrity check failed (${recon.length}) — do not fly this:</b><br>`+recon.map(e=>"• "+e).join("<br>")+`</div>`;
         if(tripErrs) html+=`<div class="err"><b>${tripErrs} problem(s) inside individual trips — do not fly this.</b></div>`;
       }
-      html+=`<div class="panel"><b>${total} SCU across ${items.length} delivery stacks won't fit in one ${shipCap} SCU trip.</b> Auto-split into ${trips.length} round trips (largest stacks first, packed to fill each trip), each routed automatically. Any manual route override doesn't apply across multiple trips.</div>`;
+      html+=`<div class="panel"><b>${total} SCU across ${items.length} delivery stacks won't fit in one ${shipCap} SCU trip.</b> Auto-split into ${trips.length} round trips (largest stacks first, packed to fill each trip). Each trip has its own stop order that you can change; which cargo goes on which trip is decided automatically.</div>`;
       trips.forEach((t,i)=>{
-        html+=renderTrip(grids, t.route, t.items, color, `Trip ${i+1} of ${trips.length} (${t.items.reduce((a,b)=>a+b.scu,0)} SCU)`, t.res, missions).html;
+        html+=renderTrip(grids, t, i, color, `Trip ${i+1} of ${trips.length} (${t.items.reduce((a,b)=>a+b.scu,0)} SCU)`, missions, kept[i]);
       });
     }
+    Object.keys(ROUTE_ORDERS).filter(n=>n>=trips.length).forEach(n=>delete ROUTE_ORDERS[n]);
 
     out.innerHTML=html;
+    hydrateRoute(out);
   }catch(e){
     out.innerHTML=`<div class="err"><b>Couldn't build the plan:</b><br>${e.message}</div>`;
   }
