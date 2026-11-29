@@ -254,6 +254,97 @@ details summary:hover { color:var(--cyan); }
 .le-bar>span { display:block; height:100%; background:var(--green); transition:width .15s; }
 .le-bar.over>span { background:var(--red); }
 
+/* ── GRID DRAWING ── */
+.le-body { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; margin-top:8px; }
+.le-body .le-grids { flex:1 1 300px; }
+.deck { flex:0 1 auto; max-width:100%; min-width:0; margin:0 auto; text-align:center; }
+.dk-scroll { overflow:auto; max-width:100%; padding:3px; }
+.dk-frame { display:inline-grid; grid-template-columns:auto auto auto; align-items:center; justify-items:center; gap:4px 6px; }
+.dk-end { grid-column:2; font-size:10px; letter-spacing:.14em; color:var(--text-dim); }
+.dk-side { font-size:10px; letter-spacing:.14em; color:var(--text-dim); writing-mode:vertical-rl; }
+.dk-side.left { transform:rotate(180deg); }
+.dk-plan { position:relative; }
+.dk-box { position:absolute; display:flex; align-items:center; justify-content:center; overflow:hidden;
+  border:1.5px solid var(--border2); border-radius:5px; background:var(--surface2);
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.dk-box.up { border-style:dashed; }
+.dk-box.on { border:3px solid var(--green); }
+.dk-box.off { border:3px solid var(--orange); }
+.dk-box.on.off { border-color:var(--green) var(--orange) var(--orange) var(--green); }
+.dk-box.over { border:3px solid var(--red); }
+.dk-box.drop { border-color:var(--cyan); box-shadow:var(--cyan-glow); }
+.deck.picking .dk-box { cursor:pointer; }
+.deck.picking .dk-box:hover { border-color:var(--cyan); }
+.dk-fill { position:absolute; inset:0; display:flex; flex-direction:column-reverse; }
+.dk-fill i { display:block; flex:none; }
+.dk-fill i.peak { background:var(--cyan); opacity:.22; }
+.dk-label { position:relative; display:flex; flex-direction:column; align-items:center; max-width:100%;
+  padding:1px 3px; border-radius:3px; background:var(--surface); font-size:10px; line-height:1.25; color:var(--text-dim); }
+.dk-label > b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere;
+  text-align:center; font-size:11px; line-height:1.15; color:var(--text-bright); }
+.dk-label span, .dk-label em { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.dk-label em { font-style:normal; font-weight:700; }
+.dk-plus { color:var(--green); } .dk-minus { color:var(--orange); }
+.dk-note { max-width:320px; margin:6px auto 0; font-size:11px; color:var(--text-dim); }
+.dk-note button { margin-top:6px; font-size:10px; }
+.dk-legend { display:block; }
+.dk-key { display:inline-block; width:10px; height:10px; margin:0 3px 0 8px; border:3px solid var(--green); border-radius:2px; vertical-align:-1px; }
+.dk-key.off { border-color:var(--orange); }
+.le-step { padding:2px 10px; font-size:14px; line-height:1.4; }
+@media (max-width:560px) {
+  .deck { margin:0 -10px; max-width:calc(100% + 20px); }
+  .dk-frame { column-gap:2px; }
+  .dk-label { font-size:9px; padding:1px; } .dk-label b { font-size:9.5px; }
+  .dk-box.on, .dk-box.off, .dk-box.over { border-width:2px; }
+}
+
+/* ── LOOK-ALIKE CARGO ── */
+.tag { display:inline-block; min-width:17px; padding:0 4px; margin-right:3px; border:1.5px solid #111; border-radius:4px;
+  background:#fff; color:#111; font-size:11px; font-weight:800; line-height:14px; text-align:center; vertical-align:1px;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.tag.gone { background:var(--orange); border-color:var(--orange); color:var(--surface); }
+.tag.keep { border:2px dashed var(--red); line-height:13px; }
+.tag.sample { margin:0 1px; }
+.alike-warn .tag { margin-right:0; }
+.alike { border-color:var(--gold); }
+.alike-why { font-size:12px; color:var(--text-dim); }
+.alike ul { list-style:none; margin:8px 0 4px; font-size:13px; }
+.alike li { display:flex; gap:6px; align-items:baseline; margin:3px 0; }
+.alike-warn { margin:6px 0; padding:7px 10px; border:1px solid var(--gold); border-radius:5px; background:var(--gold-dim);
+  color:var(--text-bright); font-size:12px; line-height:1.7; }
+.alike-warn.small { margin:4px 0 0; padding:2px 6px; font-size:11px; }
+.alike-ok { font-size:12px; color:var(--green); margin-top:4px; }
+.dk-tags { display:flex; flex-wrap:wrap; justify-content:center; gap:1px; margin-top:1px; }
+.dk-tags .tag { margin:0; }
+
+.cu-row { display:flex; flex-wrap:wrap; gap:14px; margin:8px 0; }
+.cu { margin:0; width:190px; max-width:100%; display:flex; flex-direction:column; gap:3px; text-align:center; }
+.cu figcaption { font-size:11px; font-weight:700; color:var(--text-bright); }
+.cu-hold { display:flex; flex-direction:column-reverse; gap:2px; padding:3px; border:2px solid var(--border); border-radius:6px; background:var(--surface2);
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.cu-hold i { flex-basis:0; min-height:0; }
+.cu-pile { flex-basis:0; min-height:42px; display:flex; flex-direction:column; justify-content:center; overflow:hidden; padding:2px 4px;
+  border:2px solid var(--gold); border-radius:4px; background:var(--surface); color:var(--text-bright); font-size:12px; line-height:1.35; }
+.cu-pile small { font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-dim); }
+.cu-pile.load { border:3px solid var(--green); }
+.cu-pile.take { border:3px solid var(--orange); background:var(--orange); color:var(--surface); }
+.cu-pile.take small { color:var(--surface); }
+.cu-pile.leave { border:3px dashed var(--red); }
+.cu-rest { font-size:11px; color:var(--text-dim); line-height:1.5; }
+.deck .cu-row { justify-content:center; }
+.le-turns { display:flex; align-items:center; gap:8px; min-width:0; max-width:100%; }
+.le-turns select { min-width:0; flex:0 1 auto; }
+@media print {                                   /* black on white; the take pile is the filled one */
+  .cu { break-inside:avoid; }
+  .cu figcaption, .cu .dk-end, .cu-rest { color:#000; }
+  .cu-hold { background:#fff; border-color:#000; }
+  .cu-pile, .cu-pile.load { background:#fff; color:#000; border:2px solid #000; }
+  .cu-pile small { color:#000; }
+  .cu-pile.take { background:#ccc; border:3px solid #000; color:#000; } .cu-pile.take small { color:#000; }
+  .cu-pile.leave { border:2px dashed #000; }
+  .alike-warn { background:#fff; border-color:#000; color:#000; }
+}
+
 /* ── ADD A MISSION FROM LOGS ── */
 .log-drop { border:1px dashed var(--border2); border-radius:5px; padding:10px 12px; margin-top:8px; }
 .log-drop.over { border-color:var(--cyan); background:var(--cyan-dim); }
@@ -1042,18 +1133,79 @@ function parseMissions(t){
   return {items, missions};
 }
 
-function plan(grids, route, items){
+// ── Look-alike cargo ──
+// The game keeps every delivery's cargo to itself, even when two loads look the same: Aluminum
+// for one station won't be accepted at another. Loads of one commodity that are aboard together
+// but bound for different places are "look-alikes": the planner keeps them on separate grids
+// where it can, tags them A, B, ... and says which to take at each stop.
+const cargoName=it=>it.commodity.trim().replace(/\s+/g," ").toLowerCase();
+const lookalikes=(a,b)=>a.dest!==b.dest && cargoName(a)===cargoName(b)
+  && a.load_stop<b.pull_stop && b.load_stop<a.pull_stop;
+// pairs of look-alike pieces that ended up on one grid
+function sharedPairs(pieces){
+  const out=[];
+  pieces.forEach((a,i)=>pieces.slice(i+1).forEach(b=>{ if(a.grid===b.grid && lookalikes(a,b)) out.push([a,b]); }));
+  return out;
+}
+
+// Gives every stack a grid (capacity is a hard limit; one destination per grid is preferred).
+// Where that would put look-alikes together, other arrangements are tried and the one with the
+// fewest shared, then the fewest split pieces, wins.
+function assignGrids(grids, route, items){
+  let first=null, failed=null;
+  try{ first=packGrids(grids, route, items, false); }catch(e){ failed=e; }
+  if(first && !sharedPairs(first).length) return first;
+  if(!items.some(a=>items.some(b=>lookalikes(a,b)))){ if(failed) throw failed; return first; }
+  const apart=keepApart(grids, route, items);
+  if(apart) return apart;
+  const rank=pieces=>[sharedPairs(pieces).length, pieces.length];
+  let best=first;
+  [false,true].forEach(alikeFirst=>{
+    let next; try{ next=packGrids(grids, route, items, true, alikeFirst); }catch(e){ return; }
+    const a=rank(next), b=best && rank(best);
+    if(!b || a[0]<b[0] || (a[0]===b[0] && a[1]<b[1])) best=next;
+  });
+  if(!best) throw failed;
+  return best;
+}
+// Every stack whole, no two look-alikes on a grid: searched exhaustively, within a limit.
+function keepApart(grids, route, items){
+  // no use searching if more kinds of one commodity are aboard at once than there are grids
+  for(let s=0;s<route.length;s++){
+    const kinds={};
+    items.forEach(it=>{ if(it.load_stop<=s && it.pull_stop>s) (kinds["="+cargoName(it)]=kinds["="+cargoName(it)]||new Set()).add(it.dest); });
+    if(Object.values(kinds).some(k=>k.size>grids.length)) return null;
+  }
+  const order=[...items].sort((a,b)=>b.scu-a.scu || a.load_stop-b.load_stop);
+  const holds=grids.map(([name,cap],i)=>({name,cap,i,load:new Array(route.length).fill(0),has:[]}));
+  let tries=20000;
+  const place=k=>{
+    if(k===order.length) return true;
+    const it=order[k], seen=new Set();
+    const others=h=>new Set(h.has.filter(o=>o.load_stop<it.pull_stop && it.load_stop<o.pull_stop && o.dest!==it.dest).map(o=>o.dest)).size;
+    const open=holds.filter(h=>{
+      for(let s=it.load_stop;s<it.pull_stop;s++) if(h.load[s]+it.scu>h.cap) return false;
+      return !h.has.some(o=>lookalikes(o,it));
+    }).sort((a,b)=>others(a)-others(b) || a.cap-b.cap || a.i-b.i);
+    for(const h of open){
+      if(!h.has.length){ if(seen.has(h.cap)) continue; seen.add(h.cap); }   // empty grids of a size are alike
+      if(--tries<0) return false;
+      for(let s=it.load_stop;s<it.pull_stop;s++) h.load[s]+=it.scu;
+      h.has.push(it); it.grid=h.name;
+      if(place(k+1)) return true;
+      h.has.pop(); it.grid=null;
+      for(let s=it.load_stop;s<it.pull_stop;s++) h.load[s]-=it.scu;
+    }
+    return false;
+  };
+  return place(0) ? order.map(it=>Object.assign({},it)) : null;
+}
+// One greedy packing. `careful` ranks grids holding a look-alike last, and splits a stack over
+// other grids rather than add it to one.
+function packGrids(grids, route, items, careful, alikeFirst){
   const cap={}; grids.forEach(([n,c])=>cap[n]=c);
   const names=grids.map(g=>g[0]);
   const L=route.length;
-  // load/pull stops
-  for(const it of items){
-    it.load_stop=null; it.pull_stop=null; it.grid=null;
-    for(let s=0;s<L;s++){ if(route[s]===it.pickup){ it.load_stop=s; break; } }
-    if(it.load_stop===null) throw new Error(`Route never visits pickup "${it.pickup}" for ${it.mission} ${it.commodity}`);
-    for(let s=it.load_stop+1;s<L;s++){ if(route[s]===it.dest){ it.pull_stop=s; break; } }
-    if(it.pull_stop===null) throw new Error(`Route never visits destination "${it.dest}" after pickup for ${it.mission} ${it.commodity}`);
-  }
   // timeline assignment (capacity hard, one-dest-per-grid preferred)
   const workItems=[];
   const timeline={}, destsOn={};
@@ -1062,20 +1214,25 @@ function plan(grids, route, items){
   const fits=(g,it)=>ivl(it).every(s=>timeline[g][s]+it.scu<=cap[g]);
   const room=(g,it)=>Math.min(...ivl(it).map(s=>cap[g]-timeline[g][s]));
   const mixCost=(g,it)=>{const o=new Set();ivl(it).forEach(s=>destsOn[g][s].forEach(d=>{if(d!==it.dest)o.add(d);}));return o.size;};
-  const commit=(g,it)=>{it.grid=g;ivl(it).forEach(s=>{timeline[g][s]+=it.scu;destsOn[g][s].add(it.dest);});};
+  const placed={}; names.forEach(n=>placed[n]=[]);
+  const alike=(g,it)=>careful && placed[g].some(o=>lookalikes(o,it)) ? 1 : 0;
+  const commit=(g,it)=>{it.grid=g;placed[g].push(it);ivl(it).forEach(s=>{timeline[g][s]+=it.scu;destsOn[g][s].add(it.dest);});};
 
   // Pass 1: place each stack whole wherever it fits in one grid (largest stacks first).
   // Pass 2: anything that didn't fit whole gets divided across the leftover gaps left by
   // pass 1 — physically unavoidable for a stack bigger than any single grid, and also the
   // only way to resolve packing conflicts where the pieces would fit but not as one block.
-  const order=[...items].sort((a,b)=> b.scu-a.scu || a.load_stop-b.load_stop);
+  const risky=it=>alikeFirst && items.some(o=>lookalikes(o,it)) ? 0 : 1;
+  const order=[...items].sort((a,b)=> risky(a)-risky(b) || b.scu-a.scu || a.load_stop-b.load_stop);
   const needsSplit=[];
   for(const it of order){
     const cands=names.filter(g=>fits(g,it));
-    if(!cands.length){ needsSplit.push(it); continue; }
+    const clean=cands.filter(g=>!alike(g,it));
+    const roomApart=()=>names.filter(g=>!alike(g,it)).reduce((a,g)=>a+Math.max(0,room(g,it)),0);
+    if(!cands.length || (!clean.length && roomApart()>=it.scu)){ needsSplit.push(it); continue; }
     const score=g=>{
       const mine=ivl(it).some(s=>destsOn[g][s].has(it.dest));
-      return [mixCost(g,it), mine?0:1, cap[g], names.indexOf(g)];
+      return [alike(g,it), mixCost(g,it), mine?0:1, cap[g], names.indexOf(g)];
     };
     cands.sort((a,b)=>{const sa=score(a),sb=score(b);for(let i=0;i<sa.length;i++){if(sa[i]!==sb[i])return sa[i]-sb[i];}return 0;});
     commit(cands[0],it);
@@ -1092,7 +1249,7 @@ function plan(grids, route, items){
       // being scattered into many small awkward piles. Ties break by least dest-mixing.
       const score=g=>{
         const mine=ivl(it).some(s=>destsOn[g][s].has(it.dest));
-        return [-room(g,it), mixCost(g,it), mine?0:1, names.indexOf(g)];
+        return [alike(g,it), -room(g,it), mixCost(g,it), mine?0:1, names.indexOf(g)];
       };
       cands.sort((a,b)=>{const sa=score(a),sb=score(b);for(let i=0;i<sa.length;i++){if(sa[i]!==sb[i])return sa[i]-sb[i];}return 0;});
       const g=cands[0];
@@ -1105,6 +1262,22 @@ function plan(grids, route, items){
     if(parts.length>1) parts.forEach((p,i)=>{p._splitLabel=` (part ${i+1}/${parts.length})`;});
     workItems.push(...parts);
   }
+  return workItems;
+}
+
+function plan(grids, route, items){
+  const cap={}; grids.forEach(([n,c])=>cap[n]=c);
+  const names=grids.map(g=>g[0]);
+  const L=route.length;
+  // load/pull stops
+  for(const it of items){
+    it.load_stop=null; it.pull_stop=null; it.grid=null;
+    for(let s=0;s<L;s++){ if(route[s]===it.pickup){ it.load_stop=s; break; } }
+    if(it.load_stop===null) throw new Error(`Route never visits pickup "${it.pickup}" for ${it.mission} ${it.commodity}`);
+    for(let s=it.load_stop+1;s<L;s++){ if(route[s]===it.dest){ it.pull_stop=s; break; } }
+    if(it.pull_stop===null) throw new Error(`Route never visits destination "${it.dest}" after pickup for ${it.mission} ${it.commodity}`);
+  }
+  const workItems=assignGrids(grids, route, items);
   workItems.forEach((it,i)=>it._id=i);
   const sim=simulate(grids, route, workItems);
   return {cap, names, peak:sim.peak, errors:sim.errors, stops:sim.stops, items:workItems};
@@ -1155,7 +1328,7 @@ function checkParsing(items){
 function colorFor(missions){ const map={}; missions.forEach((m,i)=>map[m.code]=PALETTE[i%PALETTE.length]); return map; }
 function aUEC(n){ return Math.round(n).toLocaleString("en-US")+" aUEC"; }
 
-function badge(it,color){ return `<span class="badge" style="background:${color[it.mission]}">${it.mission}: ${pkEsc(it.commodity)} ${it.scu}${it._splitLabel||""}</span>`; }
+function badge(it,color,tag){ return `<span class="badge" style="background:${color[it.mission]}">${tag?`<b class="tag">${tag}</b> `:""}${it.mission}: ${pkEsc(it.commodity)} ${it.scu}${it._splitLabel||""}${tag?` → ${pkEsc(it.dest)}`:""}</span>`; }
 
 // Build a sequence of trips that are EACH guaranteed to pack (no plan() errors).
 // Greedy first-fit-decreasing by total SCU gives a candidate trip; we then route &
@@ -1414,16 +1587,205 @@ async function pkOpen(eid){ EDIT[eid].pk=true; refreshTrip(eid); await pkEnsure(
 async function pkReload(){ await pkEnsure(true); pkRepaint(); }
 function pkToggleIllegal(on){ PK.illegal=on; pkRepaint(); }
 
+// ── Look-alike tags ──
+// One letter per commodity and destination, the same across every trip. A commodity's letters run
+// together (Aluminum A and B, Waste C and D), in the order the cargo is first loaded.
+const tagKey=it=>JSON.stringify([cargoName(it), it.dest]);
+const tagLetter=n=>(n<26 ? "" : tagLetter(Math.floor(n/26)-1))+String.fromCharCode(65+n%26);
+// For each trip, a Map from tagKey to letter for the cargo that has a look-alike aboard.
+function tagTrips(trips){
+  const letters=new Map();
+  return trips.map(trip=>{
+    const pieces=(trip.res&&trip.res.items)||[], tags=new Map();
+    const alike=pieces.filter(a=>pieces.some(b=>lookalikes(a,b))), first={};
+    alike.forEach(it=>{ const c="="+cargoName(it); if(!(c in first) || it.load_stop<first[c]) first[c]=it.load_stop; });
+    alike.sort((a,b)=>first["="+cargoName(a)]-first["="+cargoName(b)] || cargoName(a).localeCompare(cargoName(b))
+        || a.load_stop-b.load_stop || a._uid-b._uid)
+      .forEach(it=>{
+        const key=tagKey(it);
+        if(!letters.has(key)) letters.set(key, tagLetter(letters.size));
+        tags.set(key, letters.get(key));
+      });
+    return tags;
+  });
+}
+const tagOf=(ctx,it)=>ctx.tags.get(tagKey(it))||"";
+const tagHTML=(letter,cls="")=>letter ? `<b class="tag${cls?" "+cls:""}">${letter}</b>` : "";
+// pieces summed by tag and grid: "[A] 20 SCU on G1"
+function piles(ctx, list){
+  const sum=new Map();
+  list.forEach(it=>{
+    const key=JSON.stringify([tagKey(it), it.grid]);
+    if(!sum.has(key)) sum.set(key,{tag:tagOf(ctx,it), commodity:it.commodity, dest:it.dest, grid:it.grid, scu:0});
+    sum.get(key).scu+=it.scu;
+  });
+  return [...sum.values()].sort((a,b)=>a.tag.localeCompare(b.tag) || a.grid.localeCompare(b.grid));
+}
+// on a grid card: letters that share this grid (at the stop shown, or at any time)
+function gridClash(ctx, grid, vs){
+  const there=ctx.stacks.filter(it=>it.grid===grid && (vs==null || (it.load_stop<=vs && it.pull_stop>vs)));
+  const letters=[...new Set(sharedPairs(there).flatMap(pair=>pair.map(it=>tagOf(ctx,it))))].sort();
+  return letters.length ? `<div class="alike-warn small">⚠ ${andList(letters.map(l=>tagHTML(l)))} share this grid</div>` : "";
+}
+const andList=list=>list.length<2 ? list.join("") : `${list.slice(0,-1).join(", ")} and ${list[list.length-1]}`;
+// ── Stacking a shared grid ──
+// Where each look-alike pile goes on a grid it has to share, in SCU counted from the back. A pile
+// keeps its place for the whole trip; the first one delivered goes nearest the back. This is a
+// share of the floor by SCU, not a fit of the real boxes.
+const sumScu=list=>list.reduce((a,it)=>a+it.scu,0);
+function stackPlan(ctx, grid){
+  const there=ctx.stacks.filter(it=>it.grid===grid);
+  if(!sharedPairs(there).length) return null;
+  const cap=(ctx.grids.find(g=>g[0]===grid)||[])[1]||0;
+  const by=new Map();
+  there.forEach(it=>{
+    const tag=tagOf(ctx,it);
+    if(!tag) return;
+    if(!by.has(tag)) by.set(tag,{tag, commodity:it.commodity, dest:it.dest, items:[], at:null});
+    by.get(tag).items.push(it);
+  });
+  const piles=[...by.values()];
+  piles.forEach(p=>{
+    p.load=Math.min(...p.items.map(i=>i.load_stop)); p.pull=Math.max(...p.items.map(i=>i.pull_stop));
+    p.size=Math.max(...p.items.map(i=>sumScu(p.items.filter(o=>o.load_stop<=i.load_stop && o.pull_stop>i.load_stop))));
+  });
+  piles.sort((a,b)=>a.pull-b.pull || a.load-b.load || a.tag.localeCompare(b.tag));
+  // each pile takes the free stretch that leaves it furthest from the piles it will sit with
+  piles.forEach(p=>{
+    const near=piles.filter(o=>o.at!=null && o.load<p.pull && p.load<o.pull).sort((a,b)=>a.at-b.at);
+    let from=0, best=-1;
+    near.concat({at:cap, size:0}).forEach((next,i)=>{
+      const room=next.at-from;
+      if(room>=p.size){
+        const end=i===0 || i===near.length;
+        const gap=!near.length ? cap : end ? room-p.size : (room-p.size)/2;
+        if(gap>best){ best=gap; p.at= i===0 ? 0 : i===near.length ? cap-p.size : from+Math.floor((room-p.size)/2); }
+      }
+      from=Math.max(from, next.at+next.size);
+    });
+  });
+  return {cap, piles};
+}
+function spotWord(plan, p){
+  if(p.at==null) return "";
+  if(p.at===0) return "back";
+  if(p.at+p.size===plan.cap) return "front";
+  return p.at+p.size/2<plan.cap/2 ? "middle, toward the back" : "middle, toward the front";
+}
+// "at the back of G1", or "on G1" where the grid isn't shared; `from` for taking cargo off
+function placeHTML(ctx, grid, tag, from){
+  const plan=stackPlan(ctx,grid), p=plan && plan.piles.find(o=>o.tag===tag), name=pkEsc(grid);
+  if(!p || p.at==null) return `${from?"from":"on"} <b>${name}</b>`;
+  const word=spotWord(plan,p);
+  if(word==="back" || word==="front") return `${from?"from":"at"} the <b>${word} of ${name}</b>`;
+  return `${from?"from":"in"} the <b>middle of ${name}</b>`+(plan.piles.filter(o=>spotWord(plan,o).startsWith("middle")).length>1 ? ` (${word.slice(8)})` : "");
+}
+// The picture of one shared grid, back at the bottom as in the grid drawing. `s` is a stop, shown
+// as you handle it (cargo leaving there is still drawn); null shows every pile of the trip.
+function closeUp(ctx, grid, s){
+  const plan=stackPlan(ctx,grid);
+  if(!plan) return "";
+  const present=it=>s==null || (it.load_stop<=s && it.pull_stop>=s);
+  const taking=new Set(s==null ? [] : ctx.stacks.filter(it=>it.pull_stop===s && tagOf(ctx,it)).map(cargoName));
+  let end=0, body="", said=[];
+  const gap=n=>n>0 ? `<i style="flex-grow:${n}"></i>` : "";
+  const shown=plan.piles.filter(p=>p.items.some(present)).sort((a,b)=>(a.at==null)-(b.at==null) || a.at-b.at);
+  shown.filter(p=>p.at!=null).forEach(p=>{
+    let cls="", text=`${p.size} SCU`;
+    if(s!=null){
+      const off=sumScu(p.items.filter(it=>it.pull_stop===s)), on=sumScu(p.items.filter(it=>it.load_stop===s));
+      const stay=sumScu(p.items.filter(it=>it.load_stop<s && it.pull_stop>s));
+      if(off){ cls="take"; text=`Take ${off}`+(stay?`, leave ${stay}`:""); }
+      else if(on){ cls="load"; text=`Load ${on}`+(stay?` (now ${on+stay})`:""); }
+      else if(taking.has(cargoName(p))){ cls="leave"; text=`Leave ${stay}`; }
+      else text=`${stay} SCU`;
+    }
+    said.push(`${p.tag}, ${spotWord(plan,p)}: ${text}, for ${p.dest}`);
+    body+=gap(p.at-end)+`<div class="cu-pile${cls?" "+cls:""}" style="flex-grow:${p.size}">`+
+      `<span>${tagHTML(p.tag)}<b>${text}</b></span><small>${pkEsc(p.dest)}</small></div>`;
+    end=Math.max(end, p.at+p.size);
+  });
+  body+=gap(plan.cap-end);
+  const other=sumScu(ctx.stacks.filter(it=>it.grid===grid && !tagOf(ctx,it) && (s==null || (it.load_stop<=s && it.pull_stop>s))));
+  const loose=shown.filter(p=>p.at==null).map(p=>`${tagHTML(p.tag)} wherever it fits, apart from the rest.`);
+  if(other) loose.push(`Other cargo (${other} SCU${s==null?" over the trip":""}) goes in the free space.`);
+  return `<figure class="cu" data-grid="${pkEsc(grid)}"><figcaption>${pkEsc(grid)} · how to stack it</figcaption>`+
+    `<span class="dk-end">FRONT</span><div class="cu-hold" role="img" aria-label="${pkEsc(`${grid}, back to front. ${said.join(". ")}`)}" style="height:${Math.max(190, shown.length*52)}px">${body}</div>`+
+    `<span class="dk-end">BACK</span>${loose.length?`<small class="cu-rest">${loose.join(" ")}</small>`:""}</figure>`;
+}
+// the pictures a stop card needs: shared grids where tagged cargo is handled there
+function stopCloseUps(ctx, st){
+  const grids=[...new Set(st.pulls.concat(st.loads).filter(it=>tagOf(ctx,it)).map(it=>it.grid))].sort();
+  const html=grids.map(g=>closeUp(ctx, g, st.s)).join("");
+  return html ? `<div class="cu-row">${html}</div>` : "";
+}
+
+// What to watch out for at one stop: what to leave aboard, and what not to mix.
+function stopWarnings(ctx, st){
+  const aboard=ctx.stacks.filter(it=>it.load_stop<=st.s && it.pull_stop>st.s);
+  const named=(list,name)=>list.filter(it=>cargoName(it)===name);
+  const pile=p=>`${tagHTML(p.tag)} ${p.scu} SCU ${placeHTML(ctx,p.grid,p.tag)} for ${pkEsc(p.dest)}`;
+  const out=[];
+  [...new Set(st.pulls.map(cargoName))].forEach(name=>{
+    const off=named(st.pulls,name);
+    const keep=named(aboard,name).filter(it=>it.dest!==st.loc && it.load_stop<st.s);
+    if(!keep.length) return;
+    const mine=piles(ctx,off);
+    out.push(`<b>Take only ${andList([...new Set(mine.map(p=>tagHTML(p.tag)).filter(Boolean))])||"this stop's"} ${pkEsc(off[0].commodity)}</b>, `+
+      ` ${andList(mine.map(p=>placeHTML(ctx,p.grid,p.tag,true)))}. Leave ${piles(ctx,keep).map(pile).join("; ")}.`);
+  });
+  [...new Set(st.loads.map(cargoName))].forEach(name=>{
+    const here=named(aboard,name);
+    if(new Set(here.map(it=>it.dest)).size<2){
+      // the first of its kind aboard, on a grid another will share later: say where to put it
+      const early=piles(ctx, named(st.loads,name)).filter(p=>p.tag && stackPlan(ctx,p.grid));
+      if(early.length) out.push(`<b>Leave room for more ${pkEsc(early[0].commodity)}:</b> put ${andList(early.map(p=>`${tagHTML(p.tag)} ${placeHTML(ctx,p.grid,p.tag)}`))}.`);
+      return;
+    }
+    const shared=[...new Set(sharedPairs(here).map(([a])=>a.grid))];
+    const together=new Set(named(st.loads,name).map(it=>it.dest)).size>1;
+    out.push(`<b>Don't mix the ${pkEsc(here[0].commodity)}:</b> ${piles(ctx,here).map(pile).join("; ")}.`+
+      (together?` Load one letter at a time, so you know which is which.`:"")+
+      (shared.length?` Keep them apart on ${andList(shared.map(g=>`<b>${pkEsc(g)}</b>`))}, as drawn below.`:""));
+  });
+  return out.map(w=>`<div class="alike-warn">⚠ ${w}</div>`).join("");
+}
+// The key to the letters, above a trip's route, and whether any look-alikes share a grid.
+function alikeHTML(ctx){
+  if(!ctx.tags.size) return "";
+  const rows=new Map();
+  ctx.stacks.forEach(it=>{
+    const tag=tagOf(ctx,it);
+    if(!tag) return;
+    if(!rows.has(tag)) rows.set(tag,{commodity:it.commodity, dest:it.dest, scu:0, from:new Set(), grids:new Set(), codes:new Set()});
+    const r=rows.get(tag); r.scu+=it.scu; r.from.add(it.pickup); r.grids.add(it.grid); r.codes.add(it.mission);
+  });
+  const shared={};                                    // grid -> letters that meet a look-alike there
+  sharedPairs(ctx.stacks).forEach(pair=>pair.forEach(it=>{ (shared["="+it.grid]=shared["="+it.grid]||new Set()).add(tagOf(ctx,it)); }));
+  const clashes=Object.keys(shared).sort().map(key=>{
+    const grid=key.slice(1), letters=[...shared[key]].sort();
+    return `${andList(letters.map(l=>tagHTML(l)))} share <b>${pkEsc(grid)}</b>: `+
+      letters.map(l=>`${tagHTML(l)} ${placeHTML(ctx,grid,l)}`).join(", ");
+  });
+  return `<div class="panel alike"><b>Look-alike cargo</b> <span class="alike-why">— each load is only accepted at its own destination.</span><ul>`+
+    [...rows].sort((a,b)=>a[0].length-b[0].length || a[0].localeCompare(b[0])).map(([tag,r])=>
+      `<li>${tagHTML(tag)}<span><b>${r.scu} SCU ${pkEsc(r.commodity)}</b> to <b>${pkEsc(r.dest)}</b> · from ${andList([...r.from].map(pkEsc))} · ${r.codes.size>1?"contracts":"contract"} ${andList([...r.codes].sort())} · on ${andList([...r.grids].map(pkEsc))}</span></li>`).join("")+
+    `</ul>`+(clashes.length
+      ? clashes.map(t=>`<div class="alike-warn">⚠ ${t}.</div>`).join("")+
+        (!VIEW && ctx.grids.length>1 ? `<div class="alike-why">You can also move one to another grid, if there's room.</div>` : "")
+      : `<div class="alike-ok">✓ Look-alikes are never on the same grid.</div>`)+`</div>`;
+}
+
 // ── Interactive per-trip render + drag-to-grid load editor ──
 const EDIT={}; let EID_SEQ=0;
 
 // `trip` is {items, route, res, order, auto, fail}; `ui` is which panels were open before a
 // redraw, and `job` the hand-placed cargo to put back (see applyEdits).
-function renderTrip(grids, trip, n, color, heading, missions, ui, job){
+function renderTrip(grids, trip, n, color, heading, missions, ui, job, tags=new Map()){
   const eid="e"+(EID_SEQ++), {items, route, res}=trip;
   const ctx={eid, trip:n, grids, route, order:trip.order, autoRoute:trip.auto, fail:trip.fail, routeMsg:null,
              stacks:res.items, color, missions:missions||[],
-             heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null, pinned:new Set(), held:[]};
+             tags, heading, itemCount:items.length, origItems:items, expanded:new Set(), sel:null, viewStop:null, pinned:new Set(), held:[]};
   ctx.autoGrid={}; res.items.forEach(it=>ctx.autoGrid[it._id]=it.grid);   // baseline for the reset button
   if(ui){ ctx.pk=ui.pk; ctx.expanded=ui.expanded; }
   if(job) applyEdits(ctx, job);
@@ -1451,10 +1813,11 @@ function tripInner(ctx){
   html+=`<div class="panel"><b>Summary</b> &middot; total cargo ${total} SCU of ${shipCap} ship capacity &middot; route ${routeSummary(route)}<br>`;
   html+=`<span style="font-size:13px;color:var(--text-dim)">Per destination: `+Object.entries(dt).sort().map(([k,v])=>`${pkEsc(k)} ${v}`).join(" · ")+`</span><br>`;
   html+=`<span style="font-size:13px;color:var(--text-dim)">Peak grid load: `+sim.names.map(n=>`${pkEsc(n)} ${sim.peak[n]}/${sim.cap[n]}`).join(" · ")+`</span></div>`;
+  html+=alikeHTML(ctx);
   html+=routeEditorHTML(ctx);
   html+=editorHTML(ctx, sim);
   html+=`<h3 style="font-size:14px;margin:10px 0 6px">Route</h3>`+stopsHTML(ctx, sim.stops);
-  html+=ledgerHTML(stacks, ctx.itemCount);
+  html+=ledgerHTML(stacks, ctx.itemCount, ctx);
   if(!VIEW) html+=pickupsHTML(ctx);
   return html;
 }
@@ -1465,7 +1828,7 @@ function chipHTML(ctx,it){
     `draggable="true" style="background:${ctx.color[it.mission]}" `+
     `ondragstart="leDrag(event,'${ctx.eid}',${it._id})" onclick="event.stopPropagation();leSelect('${ctx.eid}',${it._id})" `;
   return `<span class="le-chip${sel?" sel":""}" ${move}`+
-    `title="${it.mission} — on ${pkEsc(it.grid)}">${pkEsc(it.commodity)} ${it.scu}${it._splitLabel||""} → ${pkEsc(it.dest)} <b style="opacity:.7">▸${pkEsc(it.grid)}</b></span>`;
+    `title="${it.mission} — on ${pkEsc(it.grid)}">${tagHTML(tagOf(ctx,it))}${pkEsc(it.commodity)} ${it.scu}${it._splitLabel||""} → ${pkEsc(it.dest)} <b style="opacity:.7">▸${pkEsc(it.grid)}</b></span>`;
 }
 function editorHTML(ctx, sim){
   const {eid, stacks, color}=ctx;
@@ -1485,10 +1848,12 @@ function editorHTML(ctx, sim){
   const aboard=(n)=>stacks.filter(it=>it.grid===n && (vs==null || (it.load_stop<=vs && it.pull_stop>vs)));
   const gLoad=(n)=>vs==null?sim.peak[n]:aboard(n).reduce((a,it)=>a+it.scu,0);
   h+=`</div><div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12px">Grids</b>`+
-     `<select onchange="leViewStop('${eid}',this.value)" style="width:auto;display:inline-block;font-size:12px;padding:4px 8px">`+
+     `<span class="le-turns"><button type="button" class="noprint le-step" data-ek="back" aria-label="Previous stop" onclick="leStep('${eid}',-1)"${vs==null?" disabled":""}>‹</button>`+
+     `<select onchange="leViewStop('${eid}',this.value)" aria-label="Show the grids at" style="width:auto;max-width:100%;display:inline-block;font-size:12px;padding:4px 8px">`+
        `<option value="">Whole trip (peak load)</option>`+
        sim.stops.map(st=>`<option value="${st.s}"${vs===st.s?" selected":""}>At stop ${st.s+1} — ${pkEsc(st.loc)}</option>`).join("")+
      `</select>`+
+     `<button type="button" class="noprint le-step" data-ek="on" aria-label="Next stop" onclick="leStep('${eid}',1)"${vs===sim.stops.length-1?" disabled":""}>›</button></span>`+
      (sim.errors.length?`<span class="pill" style="background:var(--red-dim);color:var(--red)">✗ ${sim.errors.length} problem(s)</span>`
                        :`<span class="pill clean">✓ layout valid</span>`)+
      (stacks.some(it=>ctx.autoGrid[it._id]!==it.grid)?`<span class="pill mixed">edited</span>`:``)+
@@ -1496,7 +1861,7 @@ function editorHTML(ctx, sim){
        (ctx.pinned.size?`<button onclick="leRefit('${eid}')" style="font-size:10px" title="Keep your changes and auto-arrange the rest around them">⟳ Reconfigure around my changes</button>`:``)+
        `<button onclick="leReset('${eid}')" style="font-size:10px">↺ Reset to auto</button>`+
      `</span>`)+`</div>`;
-  h+=`<div class="le-grids" style="margin-top:8px">`;
+  h+=`<div class="le-body">`+deckHTML(ctx, sim, aboard)+`<div class="le-grids">`;
   ctx.grids.forEach(([n,c])=>{
     const chips=aboard(n), load=gLoad(n), over=load>c;
     // the grid name travels in a data attribute: it is the player's own text, so never code
@@ -1504,9 +1869,10 @@ function editorHTML(ctx, sim){
     h+=`<div class="le-grid${over?" over":""}" data-grid="${pkEsc(n)}"${drop}>`+
        `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700"><span>${pkEsc(n)}</span><span style="color:${over?"var(--red)":"var(--text-dim)"}">${load}/${c}</span></div>`+
        `<div class="le-bar${over?" over":""}"><span style="width:${Math.min(100,Math.round(load/c*100))}%"></span></div>`+
+       gridClash(ctx, n, vs)+
        `<div class="flex-badges" style="margin-top:6px">`+(chips.length?chips.map(it=>chipHTML(ctx,it)).join(""):`<span style="font-size:11px;color:var(--text-dim)">empty${vs!=null?" here":""}</span>`)+`</div></div>`;
   });
-  h+=`</div></div>`;
+  h+=`</div></div></div>`;
   return h;
 }
 // the start, every stop with cargo to move, and the stops you added yourself
@@ -1528,23 +1894,33 @@ function stopsHTML(ctx, stops){
       (isNext?`<span class="pill clean">next</span>`:"")+`</div>`+
       (VIEW?"":`<button type="button" class="noprint stop-tick" onclick="stopToggle('${eid}',${k})">${isDone?"Undo":"Done"}</button>`)+
       `</div><div class="stop-body">`;
-    Object.keys(grpPull).sort().forEach(g=>{ html+=`<div class="action">Pull off <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+merge(grpPull[g]).map(it=>badge(it,color)).join("")+`</div>`; });
-    Object.keys(grpLoad).sort().forEach(g=>{ html+=`<div class="action">Load onto <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+merge(grpLoad[g]).map(it=>badge(it,color)).join("")+`</div>`; });
+    const show=it=>badge(it,color,tagOf(ctx,it));
+    const byTag=list=>merge(list).sort((a,b)=>tagOf(ctx,a).localeCompare(tagOf(ctx,b)));
+    html+=stopWarnings(ctx, st)+stopCloseUps(ctx, st);
+    Object.keys(grpPull).sort().forEach(g=>{ html+=`<div class="action">Pull off <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+byTag(grpPull[g]).map(show).join("")+`</div>`; });
+    Object.keys(grpLoad).sort().forEach(g=>{ html+=`<div class="action">Load onto <b>${pkEsc(g)}</b>:</div><div class="flex-badges">`+byTag(grpLoad[g]).map(show).join("")+`</div>`; });
     if(idle && yours) html+=`<div class="action">Your stop: nothing to load or unload</div>`;
     html+=`</div></div>`;
   });
   return html;
 }
-function ledgerHTML(stacks, itemCount){
+function ledgerHTML(stacks, itemCount, ctx){
   return `<details class="panel"><summary>Delivery ledger (${stacks.length} grid placements${stacks.length!==itemCount?`, from ${itemCount} mission stacks`:""})</summary>`+
     `<table class="ledger"><tr><th>Mission</th><th>Commodity</th><th>SCU</th><th>Destination</th><th>Grid</th><th>Load</th><th>Pull</th></tr>`+
     stacks.slice().sort((a,b)=>a.pull_stop-b.pull_stop || a.grid.localeCompare(b.grid)).map(it=>
-      `<tr><td>${it.mission}</td><td>${pkEsc(it.commodity)}${it._splitLabel||""}</td><td>${it.scu}</td><td>${pkEsc(it.dest)}</td><td>${pkEsc(it.grid)}</td><td>Stop ${it.load_stop+1}</td><td>Stop ${it.pull_stop+1}</td></tr>`).join("")+
+      `<tr><td>${it.mission}</td><td>${tagHTML(tagOf(ctx,it))}${pkEsc(it.commodity)}${it._splitLabel||""}</td><td>${it.scu}</td><td>${pkEsc(it.dest)}</td><td>${pkEsc(it.grid)}</td><td>Stop ${it.load_stop+1}</td><td>Stop ${it.pull_stop+1}</td></tr>`).join("")+
     `</table></details>`;
 }
 
 // editor interaction handlers
-function refreshTrip(eid){ const el=document.getElementById("trip-"+eid); if(el){ el.innerHTML=tripInner(EDIT[eid]); hydrateRoute(el); scheduleSave(); } }
+function refreshTrip(eid){
+  const el=document.getElementById("trip-"+eid);
+  if(!el) return;
+  const scrolled=()=>el.querySelector(".dk-scroll"), was=scrolled();
+  const at=was && [was.scrollLeft, was.scrollTop];            // a big hold stays where you scrolled it
+  el.innerHTML=tripInner(EDIT[eid]); hydrateRoute(el); scheduleSave();
+  if(at && scrolled()){ scrolled().scrollLeft=at[0]; scrolled().scrollTop=at[1]; }
+}
 function leViewStop(eid,v){ EDIT[eid].viewStop=(v===""?null:+v); refreshTrip(eid); }
 function leReset(eid){ const c=EDIT[eid];
   try{ const res=plan(c.grids, c.route, c.origItems); c.stacks=res.items; c.autoGrid={}; res.items.forEach(it=>c.autoGrid[it._id]=it.grid); }
@@ -1573,16 +1949,210 @@ function arrange(c){
   const fits=(g,it)=>ivl(it).every(s=>timeline[g][s]+it.scu<=cap[g]);
   const room=(g,it)=>Math.min(...ivl(it).map(s=>cap[g]-timeline[g][s]));
   const mixCost=(g,it)=>{const o=new Set();ivl(it).forEach(s=>destsOn[g][s].forEach(d=>{if(d!==it.dest)o.add(d);}));return o.size;};
-  const commit=(g,it)=>{it.grid=g; ivl(it).forEach(s=>{timeline[g][s]+=it.scu; destsOn[g][s].add(it.dest);});};
+  const placed={}; names.forEach(n=>placed[n]=[]);
+  const alike=(g,it)=>placed[g].some(o=>lookalikes(o,it)) ? 1 : 0;
+  const commit=(g,it)=>{it.grid=g; placed[g].push(it); ivl(it).forEach(s=>{timeline[g][s]+=it.scu; destsOn[g][s].add(it.dest);});};
   stacks.filter(it=>c.pinned.has(it._id)).forEach(it=>commit(it.grid, it));   // honor the pins first
   const open=stacks.filter(it=>!c.pinned.has(it._id)).sort((a,b)=> b.scu-a.scu || a.load_stop-b.load_stop);
   open.forEach(it=>{
     let cands=names.filter(g=>fits(g,it));
-    const score=g=>{ const mine=ivl(it).some(s=>destsOn[g][s].has(it.dest)); return [mixCost(g,it), mine?0:1, cap[g], names.indexOf(g)]; };
+    const score=g=>{ const mine=ivl(it).some(s=>destsOn[g][s].has(it.dest)); return [alike(g,it), mixCost(g,it), mine?0:1, cap[g], names.indexOf(g)]; };
     if(cands.length) cands.sort((a,b)=>{const sa=score(a),sb=score(b);for(let i=0;i<sa.length;i++){if(sa[i]!==sb[i])return sa[i]-sb[i];}return 0;});
     else cands=names.slice().sort((a,b)=>room(b,it)-room(a,it));   // best effort if the pins leave no clean fit
     commit(cands[0], it);
   });
+}
+
+// ── Grid drawing ──
+// A top-down picture of the hold, FRONT at the top. Where a ship's grid positions are known
+// (GRID_SPOTS) and your grids are its real ones, boxes sit as in the ship. Otherwise — split
+// zones, custom ships — it's a schematic: two or more columns, front to back, sized by SCU.
+const TURN_KEY="sc-grid-turn";   // {loadout: true|false}: ships you've turned around
+function savedTurns(){
+  try{ const o=JSON.parse(localStorage.getItem(TURN_KEY)); return o && typeof o==="object" && !Array.isArray(o) ? o : {}; }
+  catch(e){ return {}; }
+}
+const TURNS=savedTurns();        // kept in memory too, in case storage is blocked
+let SHARED_TURN=false;           // how the sender of a shared plan had it
+const spotKey=inputs=>inputs.module ? `${inputs.ship}: ${inputs.module}` : inputs.ship;
+const turned=key=>VIEW ? SHARED_TURN : TURNS[key]===true;
+function setTurn(key,on){
+  TURNS[key]=on;
+  try{ localStorage.setItem(TURN_KEY, JSON.stringify(TURNS)); }catch(e){}
+}
+const hasSpots=key=>Object.prototype.hasOwnProperty.call(GRID_SPOTS,key);
+// Each grid's real place, or null unless the sizes are exactly the ship's own. Grids of one
+// size take that size's places in order, front to back and left to right.
+function realBoxes(key, grids){
+  if(!hasSpots(key) || GRID_SPOTS[key].length!==grids.length) return null;
+  const open=GRID_SPOTS[key].slice(), out=[];
+  for(const [name,cap] of grids){
+    const i=open.findIndex(b=>b && b[0]===cap);
+    if(i<0) return null;
+    const [,x,z,w,l,up]=open[i]; open[i]=null;
+    out.push({name,cap,x,z,w,l,up:!!up});
+  }
+  return out;
+}
+// Where each edge falls on screen along one axis: to scale, but every box wide enough to
+// label and long empty stretches shortened.
+function stretch(boxes, from, size, unit, min){
+  const edges=[...new Set(boxes.flatMap(b=>[b[from], b[from]+b[size]]))].sort((a,b)=>a-b);
+  const at=new Map([[edges[0],0]]);
+  for(let i=1;i<edges.length;i++){
+    const prev=edges[i-1], edge=edges[i];
+    const filled=boxes.some(b=>b[from]<=prev && b[from]+b[size]>=edge);
+    let p=at.get(prev)+(filled ? edge-prev : Math.min(edge-prev,2))*unit;
+    boxes.forEach(b=>{ if(b[from]+b[size]===edge) p=Math.max(p, at.get(b[from])+min); });
+    at.set(edge,p);
+  }
+  return at;
+}
+// the width the screen can give the drawing before it has to scroll
+const deckRoom=()=>Math.max(220, Math.min(400, window.innerWidth-124));
+// the narrowest a box can be without splitting a word of its grid's name
+function labelWidth(boxes){
+  const longest=Math.max(0,...boxes.flatMap(b=>b.name.split(/[\s-]+/).map(word=>word.length)));
+  const small=window.innerWidth<=560;
+  return Math.max(small?46:52, Math.min(90, longest*(small?6:7.5)+(small?12:14)));
+}
+function realLayout(boxes, tall=52){
+  const wide=Math.max(...boxes.map(b=>b.x+b.w)), deep=Math.max(...boxes.map(b=>b.z+b.l));
+  const unit=Math.max(5, Math.min(16, Math.min(320,deckRoom())/wide, 430/deep));
+  const across=stretch(boxes,"x","w",unit,labelWidth(boxes)), along=stretch(boxes,"z","l",unit,tall);
+  return {width:Math.max(...across.values()), height:Math.max(...along.values()),
+    boxes:boxes.map(b=>({name:b.name, cap:b.cap, up:b.up, left:across.get(b.x), top:along.get(b.z),
+      w:across.get(b.x+b.w)-across.get(b.x), h:along.get(b.z+b.l)-along.get(b.z)}))};
+}
+function schematicLayout(grids, tall=54){
+  const n=grids.length, cols=n===1?1:n<=8?2:n<=18?3:4, rows=[];
+  for(let i=0;i<n;i+=cols) rows.push(grids.slice(i,i+cols));
+  const width=Math.max(n===1?170:260, cols*72), height=Math.max(n===1?220:0, rows.length*(tall+22));
+  const sum=list=>list.reduce((a,g)=>a+g[1],0), total=sum(grids);
+  // every box gets a readable minimum; the rest of the room is shared out by SCU
+  const share=(room,min,count,part,whole)=>min+(room-min*count)*(whole ? part/whole : 1/count);
+  const boxes=[]; let top=0;
+  rows.forEach(row=>{
+    const h=share(height,tall,rows.length,sum(row),total); let left=0;
+    row.forEach(([name,cap])=>{
+      const w=share(width,66,row.length,cap,sum(row));
+      boxes.push({name,cap,up:false,left,top,w,h});
+      left+=w;
+    });
+    top+=h;
+  });
+  return {width, height, boxes};
+}
+// Closes up the empty strips between columns of boxes by as much as is needed.
+function closeGaps(layout, room){
+  const gaps=[]; let end=0;
+  layout.boxes.slice().sort((a,b)=>a.left-b.left).forEach(b=>{
+    if(b.left-end>6) gaps.push([end, b.left-end-6]);
+    end=Math.max(end, b.left+b.w);
+  });
+  const spare=gaps.reduce((a,g)=>a+g[1],0);
+  if(!spare) return layout;
+  const cut=Math.min(1,(layout.width-room)/spare);
+  const move=x=>x-gaps.reduce((a,[from,size])=>a+(x>from ? size*cut : 0),0);
+  return {width:move(layout.width), height:layout.height, boxes:layout.boxes.map(b=>({...b, left:move(b.left)}))};
+}
+// Narrows a drawing that's wider than the screen, as far as its smallest box can still be read.
+function fitWidth(layout, room){
+  if(layout.width<=room) return layout;
+  layout=closeGaps(layout, room);
+  if(layout.width<=room) return layout;
+  const k=Math.min(1, Math.max(room/layout.width, labelWidth(layout.boxes)/Math.min(...layout.boxes.map(b=>b.w))));
+  return {width:layout.width*k, height:layout.height, boxes:layout.boxes.map(b=>({...b, left:b.left*k, w:b.w*k}))};
+}
+let DECK_ROOM=deckRoom();
+window.addEventListener("resize",()=>{
+  if(deckRoom()===DECK_ROOM) return;
+  DECK_ROOM=deckRoom();
+  Object.keys(EDIT).forEach(refreshTrip);
+});
+// `aboard(grid)` is the cargo shown on a grid, matching the grid cards beside the drawing.
+function deckHTML(ctx, sim, aboard){
+  const {eid, grids, color, viewStop:vs}=ctx;
+  const key=spotKey(PLAN.inputs), real=realBoxes(key, grids);
+  const tall=ctx.tags.size ? 70 : undefined;               // room for a line of letters
+  const layout=fitWidth(real ? realLayout(real, tall) : schematicLayout(grids, tall), deckRoom());
+  // commodities whose look-alikes are being unloaded at the stop shown
+  const taking=new Set(vs==null ? [] : ctx.stacks.filter(it=>it.pull_stop===vs && tagOf(ctx,it)).map(cargoName));
+  const flip=!!real && turned(key);
+  const sum=list=>list.reduce((a,it)=>a+it.scu,0);
+  let stacked=false, boxes="";
+  layout.boxes.forEach(b=>{
+    const left=flip ? layout.width-b.left-b.w : b.left, top=flip ? layout.height-b.top-b.h : b.top;
+    const here=aboard(b.name), load=vs==null ? sim.peak[b.name] : sum(here), over=load>b.cap;
+    const on =vs==null ? 0 : sum(ctx.stacks.filter(it=>it.grid===b.name && it.load_stop===vs));
+    const off=vs==null ? 0 : sum(ctx.stacks.filter(it=>it.grid===b.name && it.pull_stop===vs));
+    const part=scu=>b.cap ? Math.min(100, scu/b.cap*100) : 0;
+    let fill="";
+    if(vs==null) fill=load ? `<i class="peak" style="height:${part(load)}%"></i>` : "";
+    else {
+      const bands=new Map();                     // one per contract, and per letter within it
+      here.forEach(it=>{
+        const key=JSON.stringify([it.mission, tagOf(ctx,it)]);
+        if(!bands.has(key)) bands.set(key,{code:it.mission, scu:0});
+        bands.get(key).scu+=it.scu;
+      });
+      fill=[...bands.values()].map(b=>`<i style="height:${part(b.scu)}%;background:${color[b.code]}"></i>`).join("");
+    }
+    // letters on this grid: at a stop, those leaving, and those to leave alone while you unload
+    const onGrid=ctx.stacks.filter(it=>it.grid===b.name);
+    const letters=new Map();
+    (vs==null ? onGrid : here).forEach(it=>{ const l=tagOf(ctx,it); if(l) letters.set(l, taking.has(cargoName(it)) && it.load_stop<vs ? "keep" : letters.get(l)||""); });
+    if(vs!=null) onGrid.filter(it=>it.pull_stop===vs).forEach(it=>{ const l=tagOf(ctx,it); if(l) letters.set(l,"gone"); });
+    const marks=[...letters].sort().map(([l,cls])=>tagHTML(l,cls)).join("");
+    const said=[...letters].sort().map(([l,cls])=>cls==="gone"?`take ${l}`:cls==="keep"?`leave ${l}`:l).join(", ");
+    const moves=[on?`<span class="dk-plus">+${on}</span>`:"", off?`<span class="dk-minus">−${off}</span>`:""].filter(Boolean).join(" ");
+    const say=`${b.name}: ${load} of ${b.cap} SCU${vs==null?" at its fullest":""}${on?`, load ${on}`:""}${off?`, unload ${off}`:""}${said?`, look-alikes: ${said}`:""}${b.up?", stacked on top":""}`;
+    const drop=VIEW?"":` ondragover="leOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="leDrop(event,'${eid}',this.dataset.spot)" onclick="leGridClick('${eid}',this.dataset.spot)"`;
+    if(b.up) stacked=true;
+    boxes+=`<div class="dk-box${b.up?" up":""}${on?" on":""}${off?" off":""}${over?" over":""}" data-spot="${pkEsc(b.name)}" title="${pkEsc(say)}"`+
+      ` style="left:${(left+2).toFixed(1)}px;top:${(top+2).toFixed(1)}px;width:${(b.w-4).toFixed(1)}px;height:${(b.h-4).toFixed(1)}px"${drop}>`+
+      `<span class="dk-fill">${fill}</span><span class="dk-label"><b>${pkEsc(b.name)}</b><span>${load}/${b.cap}</span>${moves?`<em>${moves}</em>`:""}${marks?`<span class="dk-tags">${marks}</span>`:""}</span></div>`;
+  });
+  const notes=[];
+  if(real){
+    notes.push("Grid positions from sc-cargo.space.");
+    if(!VIEW && TURNS[key]===undefined && !SPOTS_CHECKED.includes(key)) notes.push("Front and back aren't checked for this ship. If it's drawn backwards, turn it around.");
+    if(stacked) notes.push("Dashed: a grid stacked above its neighbour.");
+  } else {
+    notes.push(hasSpots(key) ? "Schematic: these aren't the ship's own grid sizes, so boxes are placed by number and sized by SCU."
+                             : "Schematic: boxes are placed by number and sized by SCU, not as they sit in the ship.");
+  }
+  if(vs!=null) notes.push(`Colours are contracts aboard after this stop.`);
+  if(taking.size) notes.push(`Take the ${tagHTML("A","gone sample").replace(">A<",">solid<")} letters; leave the ${tagHTML("A","keep sample").replace(">A<",">dashed<")} ones.`);
+  const legend=vs==null?"":`<span class="dk-legend"><span class="dk-key"></span>loads here <span class="dk-key off"></span>unloads here</span>`;
+  const ups=grids.map(([n])=>closeUp(ctx, n, vs)).join("");
+  if(ups && grids.length===1) return `<div class="deck single"><div class="cu-row">${ups}</div><div class="dk-note">Each pile's size is its share of the grid in SCU, not the shape of its boxes.</div></div>`;
+  return `<div class="deck${ctx.sel!=null?" picking":""}"><div class="dk-scroll"><div class="dk-frame">`+
+    `<span></span><span class="dk-end">FRONT</span><span></span>`+
+    `<span class="dk-side left">LEFT</span><div class="dk-plan" style="width:${layout.width.toFixed(1)}px;height:${layout.height.toFixed(1)}px">${boxes}</div><span class="dk-side">RIGHT</span>`+
+    `<span></span><span class="dk-end">BACK</span><span></span></div></div>`+
+    `<div class="dk-note">${notes.join(" ")}${legend}`+
+    (real && !VIEW ? `<br><button type="button" class="noprint" data-ek="turn" onclick="leTurn('${eid}')">⇅ Turn around</button>` : "")+
+    `</div>${ups?`<div class="cu-row">${ups}</div>`:""}</div>`;
+}
+function leTurn(eid){
+  const key=spotKey(PLAN.inputs);
+  setTurn(key, !turned(key));
+  Object.keys(EDIT).forEach(refreshTrip);
+  leFocus(eid,"turn");
+}
+// step through the stops one at a time; before the first is the whole trip
+function leStep(eid,by){
+  const c=EDIT[eid], last=c.route.length-1;
+  const next=(c.viewStop==null?-1:c.viewStop)+by;
+  c.viewStop=next<0 ? null : Math.min(next,last);
+  refreshTrip(eid);
+  leFocus(eid, by<0?"back":"on");
+}
+// the trip was redrawn: put the keyboard back on the button that was pressed
+function leFocus(eid,which){
+  const el=document.querySelector(`#trip-${eid} [data-ek="${which}"]`);
+  if(el && !el.disabled) el.focus({preventScroll:true});
 }
 
 // ── Route order ──
@@ -1829,7 +2399,7 @@ function draw({ui={}, edits=null, exact=false, strict=false}={}){
       trips=[routeTrip(grids, items, startLoc, auto, null, 0)];
       const recon=reconcile(items, trips);
       if(recon.length) html+=`<div class="err"><b>Integrity check failed (${recon.length}) — do not fly this:</b><br>`+recon.map(e=>"• "+pkEsc(e)).join("<br>")+`</div>`;
-      html+=renderTrip(grids, trips[0], 0, color, null, missions, ui[0], job);
+      html+=renderTrip(grids, trips[0], 0, color, null, missions, ui[0], job, tagTrips(trips)[0]);
     } else {
       // Doesn't fit in one trip — auto-split into flyable round trips, each with its own route.
       trips=buildTrips(items, grids, startLoc, (batch, auto, res, n)=>routeTrip(grids, batch, auto[0], auto, res, n));
@@ -1842,8 +2412,9 @@ function draw({ui={}, edits=null, exact=false, strict=false}={}){
         if(tripErrs) html+=`<div class="err"><b>${tripErrs} problem(s) inside individual trips — do not fly this.</b></div>`;
       }
       html+=`<div class="panel"><b>${total} SCU across ${items.length} delivery stacks won't fit in one ${shipCap} SCU trip.</b> Auto-split into ${trips.length} round trips (largest stacks first, packed to fill each trip). Each trip has its own stop order that you can change; which cargo goes on which trip is decided automatically.</div>`;
+      const tags=tagTrips(trips);
       trips.forEach((t,i)=>{
-        html+=renderTrip(grids, t, i, color, `Trip ${i+1} of ${trips.length} (${t.items.reduce((a,b)=>a+b.scu,0)} SCU)`, missions, ui[i], job);
+        html+=renderTrip(grids, t, i, color, `Trip ${i+1} of ${trips.length} (${t.items.reduce((a,b)=>a+b.scu,0)} SCU)`, missions, ui[i], job, tags[i]);
       });
     }
     Object.keys(ROUTE_ORDERS).filter(n=>n>=trips.length).forEach(n=>delete ROUTE_ORDERS[n]);
@@ -1862,10 +2433,10 @@ function draw({ui={}, edits=null, exact=false, strict=false}={}){
   scheduleSave();
 }
 
-// merge stacks with same mission+commodity (same grid already, same dest-area) into one summed badge
+// merge stacks with same mission+commodity+destination (same grid already) into one summed badge
 function merge(arr){
   const map={};
-  arr.forEach(it=>{ const k=it.mission+"|"+it.commodity; if(!map[k]) map[k]={...it}; else map[k]={...map[k],scu:map[k].scu+it.scu}; });
+  arr.forEach(it=>{ const k=JSON.stringify([it.mission, it.commodity, it.dest]); if(!map[k]) map[k]={...it}; else map[k]={...map[k],scu:map[k].scu+it.scu}; });
   return Object.values(map);
 }
 
@@ -1994,6 +2565,114 @@ const LAYOUTS={
 // grids for these come from sc-cargo.space (the wiki has none for them)
 const LAYOUTS_SCC=["Banu Merchantman", "C.O. Pioneer", "MISC Hull D", "MISC Hull E", "RSI Arrastra", "RSI Zeus Mk II MR"];
 // LAYOUTS:END
+// SPOTS:START
+// where each grid sits, seen from above: [SCU, from left, from front, width, length, stacked]
+// positions from sc-cargo.space (MIT), see THIRD_PARTY_NOTICES.md
+const GRID_SPOTS={
+"Aegis Avenger Titan":[[8,0,0,2,4]],
+"Aegis Avenger Titan Renegade":[[8,0,0,2,4]],
+"Aegis Hammerhead":[[64,0,0,4,8]],
+"Aegis Idris-M":[[64,0,0,4,4],[64,16,0,4,4],[4,25,0,2,1],[10,29.5,0,5,1],[4,37,0,2,1],[140,25,1,14,5],[64,0,6,4,4],[64,16,6,4,4],[144,23,7,18,4],[64,0,11,4,4],[64,16,11,4,4],[64,0,19,4,4],[64,16,19,4,4],[64,0,24,4,4],[64,16,24,4,4],[64,0,32,4,4],[64,16,32,4,4],[64,0,37,4,4],[64,16,37,4,4],[64,0,47,4,4],[64,16,47,4,4]],
+"Aegis Reclaimer":[[70,0,0,5,7],[70,7,0,5,7],[18,15,0,3,2],[18,20,0,3,2],[27,15,4,3,3],[27,20,4,3,3],[27,15,9,3,3],[27,20,9,3,3],[50,0,11,5,5],[50,7,11,5,5],[18,15,14,3,2],[18,20,14,3,2]],
+"Aegis Redeemer":[[2,0,0,1,1]],
+"Aegis Tiburon":[[64,0,0,4,8]],
+"Anvil Asgard":[[180,0,0,5,9]],
+"Anvil C8 Pisces":[[2,0,0,1,2],[2,2,0,1,2]],
+"Anvil C8X Pisces Expedition":[[2,0,0,1,2],[2,2,0,1,2]],
+"Anvil Carrack":[[64,0,0,4,4],[24,5,0,4,3],[64,10,0,4,4],[64,0,7,4,4],[24,5,7,4,3],[64,10,7,4,4],[64,0,14,4,4],[24,5,14,4,3],[64,10,14,4,4]],
+"Anvil Carrack Expedition":[[64,0,0,4,4],[24,5,0,4,3],[64,10,0,4,4],[64,0,7,4,4],[24,5,7,4,3],[64,10,7,4,4],[64,0,14,4,4],[24,5,14,4,3],[64,10,14,4,4]],
+"Anvil F7C Hornet Mk II":[[2,0,0,2,1]],
+"Anvil Liberator":[[128,0,0,8,4],[192,0,6,8,6],[80,0,15,4,5]],
+"Anvil Paladin":[[4,0,0,1,4]],
+"Anvil Valkyrie":[[90,0,0,5,6]],
+"Argo MOLE":[[32,0,0,4,4]],
+"Argo MOTH":[[96,0,0,4,6],[96,6,0,4,6],[32,3,9,4,4]],
+"Argo MPUV Cargo":[[2,0,0,1,2]],
+"Argo MPUV Tractor":[[16,0,0,2,4]],
+"Argo RAFT":[[192,0,0,8,12]],
+"Argo SRV":[[12,0,0,4,3]],
+"Banu Merchantman":[[1440,0,0,6,24],[1440,9,0,6,24]],
+"C.O. Mustang Alpha":[[4,0,0,1,4]],
+"C.O. Mustang Alpha Vindicator":[[4,0,0,1,4]],
+"C.O. Nomad":[[24,0,0,3,4]],
+"C.O. Pioneer":[[1000,0,0,10,25]],
+"Crusader C1 Spirit":[[32,0,0,2,8],[32,4,0,2,8]],
+"Crusader C2 Hercules Starlifter":[[480,0,0,8,15],[216,1,16,6,9]],
+"Crusader Intrepid":[[4,0,0,1,4],[4,3,0,1,4]],
+"Crusader M2 Hercules Starlifter":[[360,0,0,8,15],[162,1,16,6,9]],
+"Crusader Mercury Star Runner":[[6,0,0,1,3],[108,2,0,6,6]],
+"Drake Caterpillar":[[20,1,0,5,3,1],[60,1,3,5,3],[8,0,9,1,4],[96,1,9,6,4],[20,2,13,5,1],[8,0,18,1,4],[96,1,18,6,4],[20,2,22,5,1],[8,0,27,1,4],[96,1,27,6,4],[20,2,31,5,1],[8,0,36,1,4],[96,1,36,6,4],[20,2,40,5,1]],
+"Drake Caterpillar Best In Show Edition":[[20,1,0,5,3,1],[60,1,3,5,3],[8,0,9,1,4],[96,1,9,6,4],[20,2,13,5,1],[8,0,18,1,4],[96,1,18,6,4],[20,2,22,5,1],[8,0,27,1,4],[96,1,27,6,4],[20,2,31,5,1],[8,0,36,1,4],[96,1,36,6,4],[20,2,40,5,1]],
+"Drake Caterpillar Pirate Edition":[[20,1,0,5,3,1],[60,1,3,5,3],[8,0,9,1,4],[96,1,9,6,4],[20,2,13,5,1],[8,0,18,1,4],[96,1,18,6,4],[20,2,22,5,1],[8,0,27,1,4],[96,1,27,6,4],[20,2,31,5,1],[8,0,36,1,4],[96,1,36,6,4],[20,2,40,5,1]],
+"Drake Clipper":[[12,0,0,2,3]],
+"Drake Corsair":[[72,0,0,4,9]],
+"Drake Cutlass Black":[[6,1.5,0,1,3],[40,0,4,4,5]],
+"Drake Cutlass Black Best In Show Edition":[[6,1.5,0,1,3],[40,0,4,4,5]],
+"Drake Cutlass Blue":[[6,0,0,1,3],[6,3,0,1,3]],
+"Drake Cutlass Red":[[6,0,0,1,3],[6,3,0,1,3]],
+"Drake Cutter":[[4,0,0,1,2]],
+"Drake Cutter Rambler":[[2,0,0,1,1]],
+"Drake Cutter Scout":[[2,0,0,1,1]],
+"Drake Golem Ox":[[64,0,0,4,8]],
+"Drake Ironclad Assault":[[720,0,0,6,20],[720,8,0,6,20]],
+"Esperia Prowler Utility":[[16,0,0,2,4],[16,4,0,2,4]],
+"Gatac Hyūn":[[32,0,0,4,4]],
+"Gatac Railen":[[64,0,0,2,8],[128,4,0,4,8],[128,10,0,4,8],[64,16,0,2,8],[128,4,10,4,8],[128,10,10,4,8]],
+"Gatac Tyilui":[[48,0,0,4,6],[48,7,0,4,6]],
+"Grey's Market Shiv":[[32,0,0,2,8]],
+"MISC Fortune":[[6,0,0,1,3],[6,5,0,1,3],[4,2,6,2,2]],
+"MISC Freelancer":[[6,0,0,1,2],[6,3,0,1,2],[54,1,5,2,9]],
+"MISC Freelancer DUR":[[6,0,0,1,2],[6,3,0,1,2],[24,1,5,2,4]],
+"MISC Freelancer MAX":[[108,0,0,4,9],[6,0,12,1,2],[6,3,12,1,2]],
+"MISC Freelancer MIS":[[6,0,0,1,2],[6,3,0,1,2],[24,1,5,2,4]],
+"MISC Hull B":[[32,0,0,2,8],[32,2,0,2,8],[32,6,0,2,8],[32,8,0,2,8],[32,12,0,2,8],[32,14,0,2,8],[32,18,0,2,8],[32,20,0,2,8],[32,0,11,2,8],[32,2,11,2,8],[32,6,11,2,8],[32,8,11,2,8],[32,12,11,2,8],[32,14,11,2,8],[32,18,11,2,8],[32,20,11,2,8]],
+"MISC Hull D":[[576,0,0,12,8],[576,14,0,12,8],[576,28,0,12,8],[576,42,0,12,8],[576,0,11,12,8],[576,14,11,12,8],[576,28,11,12,8],[576,42,11,12,8],[576,0,22,12,8],[576,14,22,12,8],[576,28,22,12,8],[576,42,22,12,8]],
+"MISC Hull E":[[768,0,0,16,8],[768,18,0,16,8],[768,36,0,16,8],[768,54,0,16,8],[768,0,11,16,8],[768,18,11,16,8],[768,36,11,16,8],[768,54,11,16,8],[768,0,22,16,8],[768,18,22,16,8],[768,36,22,16,8],[768,54,22,16,8],[768,0,33,16,8],[768,18,33,16,8],[768,36,33,16,8],[768,54,33,16,8]],
+"MISC Reliant Kore":[[3,0,0,1,3],[3,2,0,1,3]],
+"MISC Reliant Tana":[[1,0,0,1,1]],
+"MISC Starfarer":[[8,0,0,2,2],[175,5,0,5,7],[8,13,0,2,2],[50,0,2,2,5],[50,13,2,2,5]],
+"MISC Starfarer Gemini":[[8,0,0,2,2],[175,5,0,5,7],[8,13,0,2,2],[50,0,2,2,5],[50,13,2,2,5]],
+"MISC Starlancer MAX":[[64,2,0,2,16],[64,5,0,2,16],[48,0,19,2,8],[48,7,19,2,8]],
+"MISC Starlancer TAC":[[48,0,0,2,8],[48,7,0,2,8]],
+"Origin 100i":[[2,0,0,1,2]],
+"Origin 125a":[[2,0,0,1,2]],
+"Origin 135c":[[4,0,0,1,4],[2,0,5,1,2]],
+"Origin 300i":[[8,0,0,2,4]],
+"Origin 315p":[[4,0,0,2,2],[8,0,3,2,4]],
+"Origin 325a":[[4,0,0,2,2]],
+"Origin 350r":[[4,0,0,2,2]],
+"Origin 400i":[[42,0,0,3,7]],
+"Origin 600i Explorer":[[8,0,0,1,4],[8,7,0,1,4],[2,2,4,1,1],[2,5,4,1,1],[12,2,8,4,1],[6,0,10,1,2],[6,7,10,1,2]],
+"Origin 600i Touring":[[8,0,0,1,4],[8,7,0,1,4],[2,2,4,1,1],[2,5,4,1,1]],
+"Origin 890 Jump":[[288,2,0,6,12],[30,0,15,3,5],[30,7,15,3,5],[10,2,23,1,5],[10,7,23,1,5],[10,3,31,1,5],[10,6,31,1,5]],
+"Origin M80":[[2,0,0,1,2]],
+"RSI Apollo Medivac":[[16,0,0,2,4],[16,4,0,2,4]],
+"RSI Apollo Triage":[[16,0,0,2,4],[16,4,0,2,4]],
+"RSI Arrastra":[[576,0,0,8,18]],
+"RSI Aurora Mk I CL":[[6,0,0,1,6]],
+"RSI Aurora Mk I ES":[[3,0,0,1,3]],
+"RSI Aurora Mk I LN":[[3,0,0,1,3]],
+"RSI Aurora Mk I LX":[[3,0,0,1,3]],
+"RSI Aurora Mk I MR":[[3,0,0,1,3]],
+"RSI Constellation Mk IV Andromeda":[[96,0,0,4,8]],
+"RSI Constellation Mk IV Aquila":[[96,0,0,4,8]],
+"RSI Constellation Mk IV Phoenix":[[80,0,0,5,8]],
+"RSI Constellation Mk IV Phoenix Emerald":[[80,0,0,5,8]],
+"RSI Constellation Mk IV Taurus":[[168,0,0,4,14],[6,1,17,2,3]],
+"RSI Constellation Mk V Centaurus":[[240,0,0,6,10]],
+"RSI Galaxy: Cargo":[[256,0,0,4,16],[256,14,0,4,16],[144,6,4,6,12],[32,2,20,2,4],[32,14,20,2,4]],
+"RSI Galaxy: Medical":[[4,12,0,2,1],[32,0,4,2,4],[32,12,4,2,4]],
+"RSI Hermes":[[144,0,0,4,18],[144,6,0,4,18]],
+"RSI Perseus":[[96,0,0,8,6]],
+"RSI Polaris":[[288,0,0,6,12],[288,8,0,6,12]],
+"RSI Salvation":[[6,0,0,2,3]],
+"RSI Zeus Mk II CL":[[120,1,0,5,8],[4,0,2,1,2],[4,6,2,1,2]],
+"RSI Zeus Mk II ES":[[32,0,0,4,4]],
+"RSI Zeus Mk II MR":[[16,0,0,2,4]]
+};
+// ships whose front and back have been confirmed
+const SPOTS_CHECKED=["MISC Fortune", "MISC Starlancer MAX", "MISC Starlancer TAC", "RSI Galaxy: Cargo"];
+// SPOTS:END
 
 function initShipPicker(){
   const sel=document.getElementById("ship-select");
@@ -3306,7 +3985,8 @@ async function unpackPlan(text){
   if(!o || o.v!==1 || !grids.length || !missions.trim()) throw new Error("not a plan");
   return {by:asText(o.by,40).trim(), at:Number.isFinite(o.at)?o.at:0, ship:asText(o.ship,100), module:asText(o.module,100),
     grids, start:asText(o.start,200), missions,
-    routes:asList(o.routes,60).map(r=>[r&&r[0]?1:0, cleanStops(r&&r[1])]), edits:cleanEdits(o.edits), done:cleanDone(o.done)};
+    routes:asList(o.routes,60).map(r=>[r&&r[0]?1:0, cleanStops(r&&r[1])]), edits:cleanEdits(o.edits), done:cleanDone(o.done),
+    turn:o.turn?1:0};
 }
 function shareData(by){
   const trips=tripsInOrder(), {ship, module, grids, start, missions}=PLAN.inputs;
@@ -3314,7 +3994,7 @@ function shareData(by){
   return {v:1, by, at:Date.now(), ship, module, grids, start, missions,
     // every trip's stop order, so the viewer sees yours even if their station data is newer
     routes:trips.map(c=>[ROUTE_ORDERS[c.trip]?1:0, fromStops(c.order.slice(1))]),
-    edits:handEdits().list, done:prints.slice(0,doneCount(prints))};
+    edits:handEdits().list, done:prints.slice(0,doneCount(prints)), turn:turned(spotKey(PLAN.inputs))?1:0};
 }
 function shareBase(){
   const web=/^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname);
@@ -3382,6 +4062,8 @@ function adoptShared(haul){
     setup:{ship, module, count:String(grids.length), rows:grids.map(([n,c])=>[n,String(c),1]), text:grids.map(([n,c])=>`${n} = ${c}`).join("\n")},
     start, missions, built:{ship, module, grids, start, missions}, routes,
     edits:{grids:gridKey(grids), list:haul.edits}, done:haul.done};
+  const key=spotKey(haul);
+  if(haul.turn && TURNS[key]===undefined) setTurn(key,true);
   try{ localStorage.setItem(HAUL_KEY, JSON.stringify(record)); }
   catch(e){ alert("This browser isn't letting the planner save, so the plan can't be copied."); return; }
   leaveShared();
@@ -3396,7 +4078,7 @@ async function viewShared(){
   try{
     haul=await unpackPlan(location.hash.slice("#plan=".length));
     haul.routes.forEach(([,stops],n)=>ROUTE_ORDERS[n]=toStops(stops));
-    HAND={grids:gridKey(haul.grids), list:haul.edits}; PROGRESS=haul.done;
+    HAND={grids:gridKey(haul.grids), list:haul.edits}; PROGRESS=haul.done; SHARED_TURN=!!haul.turn;
     PLAN=planFrom({ship:haul.ship, module:haul.module, grids:haul.grids, start:haul.start, missions:haul.missions});
   }catch(e){
     viewBar("Couldn't open this shared plan",

@@ -41,6 +41,45 @@ The plan has a **Route order** list for each trip:
 - Your order is kept when you add missions and press **Build plan** again; new stops are
   slotted in. It lasts until you press **Back to auto** or **Start new haul**.
 
+### The grid drawing
+
+Beside the grid cards, each trip shows the hold from above, **FRONT** at the top.
+
+- Each box is a grid with its name and load. **Whole trip** shows how full it gets. Pick a
+  stop, or step through with **‹** and **›**, to see which contracts are aboard after it
+  (in their colours), what you load there (green outline) and what you unload (orange).
+- Drag a stack onto a box, or tap the stack and then the box, to move it.
+- With a ship's real grids, boxes sit as they do in the ship (positions from
+  [sc-cargo.space](https://sc-cargo.space)). It's a floor plan, so height isn't shown; a
+  dashed box is a grid stacked above its neighbour.
+- Split into your own zones, a custom ship, or a ship with no matching positions gives a
+  **schematic** instead: columns from front to back, bigger boxes for bigger grids.
+- Front and back have been checked in game only for the RSI Galaxy's Cargo module; the
+  MISC Fortune and the Starlancer MAX and TAC rely on labels in their grid files. If
+  another ship is drawn backwards, press **Turn around**. It's remembered for that ship in your browser, and share links keep it.
+- `G1`, `G2`, ... are the planner's names, not the game's. Grids of the same size are
+  numbered front to back, left to right; rename them to whatever your crew calls them.
+
+### Look-alike cargo
+
+The game only accepts each delivery's own cargo: Aluminum for Seraphim Station can't be
+turned in at Baijini Point. When one commodity is aboard for more than one destination,
+whether from one contract or several, the planner helps you keep the loads apart.
+
+- Each load gets a letter (**A**, **B**, ...). Cargo for the same destination shares a
+  letter, even from different pickups.
+- Look-alikes go on separate grids whenever there's room, splitting a stack if that's what
+  it takes.
+- A **Look-alike cargo** panel lists what each letter is, where it's from and bound, its
+  contract and its grid.
+- At each stop you're told what not to mix when loading, and which letter to take and which
+  to leave when unloading. The same letters show on the grid drawing and in the ledger.
+- If they must share a grid (a ship with only one, like the Anvil Asgard), a picture shows
+  where to put each pile: back, middle or front. The first one delivered goes nearest the
+  back. Pile sizes show their share of the grid in SCU; it doesn't fit the actual boxes.
+
+The letters can only help if you load that way: take one letter at a time from the pickup.
+
 ### Refreshing and closing the page
 
 Your haul is saved in your browser as you work: ship, module and grids, current location,
@@ -172,6 +211,10 @@ Ships the wiki has no grids for fall back to [sc-cargo.space](https://sc-cargo.s
 `python scripts/refresh_grids.py`. Change the grid count to split the
 hold into zones instead; **Use real grids** puts them back. A ship whose name doesn't match
 on its own can be tied to its grid file in `scripts/grid_overrides.json`.
+
+The same refresh collects grid positions for the [drawing](#the-grid-drawing). In that file,
+`turn` flips a ship that is drawn backwards for everyone, `checked` lists ships whose front
+and back are confirmed, and `spots` places a modular ship's grids by hand.
 
 ### Modular ships
 
