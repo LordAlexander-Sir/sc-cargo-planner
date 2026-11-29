@@ -5,13 +5,15 @@ add your thoughts, or open an issue or PR if you want to pick one up.
 
 ## Keeping a haul, haul history, and sharing with your crew
 
-**Status:** discussed, not started. One plan, built in four steps; each step is useful on
-its own and reuses the one before it.
+**Status:** steps 1 and 3 are built (see the README); steps 2 and 4 are not started. One
+plan, built in four steps; each step is useful on its own and reuses the one before it.
 
-Today a refresh or closed tab loses everything except the earnings log, theme, modular
-ship module and trade price cache. In-game missions vanish when you log off, so the
-current haul only needs to survive a play session. What's worth keeping long term is a
-record of how you did.
+In-game missions vanish when you log off, so the current haul only needs to survive a play
+session. What's worth keeping long term is a record of how you did.
+
+Not covered yet by what's built: marking missions completed or failed (belongs with step
+2's **Finish haul**) and the crew split with each person's cut (the planner has no split
+input).
 
 ### The shared piece: one "haul" record
 
@@ -28,7 +30,7 @@ Only inputs are stored, not the computed plan: planning is deterministic, so reb
 from the same inputs gives the same plan. Hand edits that no longer apply after the
 missions change are dropped with a note instead of breaking the page.
 
-### Step 1: survive a refresh or closed tab (local)
+### Step 1: survive a refresh or closed tab (local) — built
 
 - Autosave the haul in the browser on every change; on reload, fill everything back in and
   rebuild the plan, reopening at the current stop.
@@ -50,7 +52,7 @@ missions change are dropped with a note instead of breaking the page.
 
 **Effort:** about a day.
 
-### Step 3: static share link (copy-paste)
+### Step 3: static share link (copy-paste) — built, without the crew split
 
 - A **Share** button packs the haul into the link (compressed, after `#plan=`) and copies
   it. Your crew opens it and sees a **read-only** view: stops, grids, stop view, and each
