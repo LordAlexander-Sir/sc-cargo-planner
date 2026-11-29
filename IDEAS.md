@@ -1,47 +1,87 @@
-# Ideas we're talking about
+# Ideas
 
-Feature ideas that are being discussed but **not built yet**. Nothing here is decided;
-add your thoughts, or open an issue or PR if you want to pick one up.
+What we've talked about adding, and where each one stands. **Check the table first.**
+Anything marked *not built* is only an idea: nothing there is decided. Add your thoughts,
+or open an issue or PR if you want to pick one up.
 
-## Keeping a haul, haul history, and sharing with your crew
+## Status at a glance
 
-**Status:** steps 1 and 3 are built (see the README); steps 2 and 4 are not started. One
-plan, built in four steps; each step is useful on its own and reuses the one before it.
+| Idea | Status |
+|---|---|
+| Keep the haul through a refresh or closed tab (step 1) | ✅ **Built** |
+| Share a plan by link, read-only view (step 3) | ✅ **Built**, without the crew split |
+| Extra cargo for spare space, along the route ("Find extra cargo") | ✅ **Built** |
+| Haul history (step 2) | ⬜ Not built. Suggested next |
+| Crew split | ⬜ Not built |
+| Live Jobs that update for your crew (step 4) | ⬜ Not built. Bot or free service still undecided |
+| Top-down grid map | ⬜ Not built |
+| Trade detours off the route | ⬜ Not built |
 
-In-game missions vanish when you log off, so the current haul only needs to survive a play
-session. What's worth keeping long term is a record of how you did.
+---
 
-Not covered yet by what's built: marking missions completed or failed (belongs with step
-2's **Finish haul**) and the crew split with each person's cut (the planner has no split
-input).
+# ✅ Already built
 
-### The shared piece: one "haul" record
+Nothing to pick up here. This is a record of what the planner does today.
 
-Everything below saves, sends or shows the same small object, with a version number:
+## Keeping the haul (step 1)
 
-- the setup: ship, module, the actual grid sizes (not just the ship name, so a weekly data
-  refresh never reshapes a run in progress), start location, route override
-- the pasted mission text
-- hand edits as a short list ("moved stack X to G4"), replayed on top of the rebuilt plan
-- progress: which stops are done, which missions were completed or failed
-- the crew split, and the haul's start time
+Details are in the [README](README.md#refreshing-and-closing-the-page).
 
-Only inputs are stored, not the computed plan: planning is deterministic, so rebuilding
-from the same inputs gives the same plan. Hand edits that no longer apply after the
-missions change are dropped with a note instead of breaking the page.
+- The haul is saved in the browser as you work: ship, module, actual grid sizes, start
+  location, missions, stop order, hand-placed cargo and ticked-off stops.
+- Reload or reopen and the plan is rebuilt, scrolled to your next stop.
+- **Done** on each stop tracks progress.
+- A haul left untouched for 12 hours is cleared. **Start new haul** clears it at once.
+  Both keep the ship setup and the earnings log.
 
-### Step 1: survive a refresh or closed tab (local) — built
+## Share link (step 3)
 
-- Autosave the haul in the browser on every change; on reload, fill everything back in and
-  rebuild the plan, reopening at the current stop.
-- Auto-expire after about 12 hours, since missions don't outlast a session anyway.
-- A **Start new haul** button clears it (the earnings log is untouched).
-- Stays on the device, like everything else the planner keeps today. Private windows
-  forget it when closed.
+Details are in the [README](README.md#sharing-a-plan).
 
-**Effort:** a few hours, plus about half a day for hand edits and stop progress.
+- **Share** packs the built plan into a `#plan=` link, with your name if you add it. No
+  server is involved, and anyone with the link can read it.
+- It opens as a read-only snapshot: route, grids, stop view and stops already done.
+- **Copy into my planner** turns it into the viewer's own haul to edit.
+- Not included: each person's cut (see [Crew split](#crew-split)).
 
-### Step 2: haul history (local)
+## Extra cargo for spare space
+
+The **Find extra cargo** button under each trip.
+
+- Looks up live UEX prices for goods to buy at one stop and sell at a later stop of the
+  **same route**.
+- Only uses grids that have room, and carry nothing for another destination, for that
+  whole stretch.
+- Shows up to five options, ranked by estimated profit and marked down for old price scans
+  and thin stock or demand. Illegal cargo is hidden unless you ask for it.
+- It never changes the plan, and isn't shown in a shared view.
+- It does **not** suggest stops off your route (see
+  [Trade detours](#trade-detours-off-the-route)).
+
+## Earnings log (basic)
+
+**Add to earnings log** on a plan with rewards banks the payout. The log shows the
+lifetime total and recent payouts. Step 2 below would build on it.
+
+---
+
+# ⬜ Not built yet
+
+## Haul history and live Jobs (steps 2 and 4)
+
+These are what's left of a four-step plan (1 and 3 are built, above). In-game missions
+vanish when you log off; what's worth keeping long term is a record of how you did.
+
+### What they can build on
+
+The saved "haul" record already exists (`sc-haul-v1`; see *Keep and share the haul* in
+`index.html`). It has a version number and holds the inputs only, from which the plan is
+rebuilt: ship setup, grids, start location, mission text, stop order, hand edits, ticked
+stops and the haul's start time (kept on the device, not sent in share links).
+
+Still missing from it: which missions were completed or failed, and the crew split.
+
+### Step 2: haul history (local) — not built
 
 - A **Finish haul** button: tick which missions you actually completed, and the haul is
   saved as a record: date, start-to-finish time, ship, missions done and failed, SCU
@@ -52,19 +92,7 @@ missions change are dropped with a note instead of breaking the page.
 
 **Effort:** about a day.
 
-### Step 3: static share link (copy-paste) — built, without the crew split
-
-- A **Share** button packs the haul into the link (compressed, after `#plan=`) and copies
-  it. Your crew opens it and sees a **read-only** view: stops, grids, stop view, and each
-  person's cut of the split. A banner says whose plan it is.
-- The data is in the link itself, so there's no server involved, and the part after `#` is
-  never sent to GitHub. Anyone you give the link to can read it.
-- It's a snapshot: when you add missions, press Share again and resend.
-- Same pattern the Session Analyzer already uses for the extension handoff (`#ext=`).
-
-**Effort:** about half a day.
-
-### Step 4: live Jobs through the Discord bot (auto-updating)
+### Step 4: live Jobs through the Discord bot (auto-updating) — not built
 
 The bot already runs an HTTPS API at `api.scflightledger.com` (behind Cloudflare) that
 accepts calls from this GitHub Pages site and checks Discord sign-in. Jobs would use it:
@@ -87,15 +115,16 @@ doesn't drop a running job), endpoints to create / update (owner only) / read / 
 24-hour expiry, optional `/job` command. The existing `/api/session` handoff (store once,
 read by token, 24 h, in memory) is the model to extend.
 
-**Planner side, new work:** Discord sign-in, Start job, automatic sending of changes, and
-the read-only viewer (shared with step 3).
+**Planner side, new work:** Discord sign-in, Start job and automatic sending of changes.
+The read-only viewer is already built (step 3); live following would reuse it.
 
 **Things to keep in mind**
 
 - If the bot's machine is offline, live sharing stops; the planner itself keeps working,
   and the static link (step 3) still works.
-- The planner's privacy note needs a line saying shared jobs go to the bot and are kept
-  24 hours. The data is missions, stations and SCU, nothing personal.
+- The planner's privacy note (today: the haul stays on your device unless you share a
+  link) needs a line saying shared jobs go to the bot and are kept 24 hours. The data is
+  missions, stations and SCU, nothing personal.
 - The Hangar Exporter privacy page (sc-session-analyzer `privacy.html`) is already out of
   date: it says there's no backend, but the extension now sends to the bot's API.
 - The Chrome extension isn't needed for any of this. Its one possible later use is a
@@ -106,8 +135,8 @@ the read-only viewer (shared with step 3).
 ### Step 4 alternative: live Jobs without the bot (free hosted service)
 
 **Open decision for whoever picks this up:** bot, or a free hosted service? Both are free
-for a group our size. Steps 1–3 need no server either way; only live updates and
-cross-device history need something in the middle.
+for a group our size. Everything else on this page needs no server of ours; only live
+updates and cross-device history need something in the middle.
 
 Assumed job: 1 owner + 3 viewers, about 3 hours, about 100 updates from the owner (saved
 after a short pause in editing, not on every keystroke). Free-tier limits below are from
@@ -141,12 +170,23 @@ Either way, if the live part is down the planner still works and the static shar
 
 ### Suggested order
 
-1 → 3 → 2 → 4. Steps 1 and 3 are quick wins with no server; step 2 adds history locally;
-step 4 makes sharing live and moves history to the bot so it follows you across devices.
+~~1~~ (built) → ~~3~~ (built) → **2 next** → 4. Step 2 adds history locally; step 4 makes
+sharing live and moves history to the bot so it follows you across devices.
+
+## Crew split
+
+**Status:** not built. The planner has nowhere to enter who gets what.
+
+A split on the haul (names and shares) would let the shared view show each person's cut,
+and let haul history and live Jobs record it.
 
 ## Top-down grid map (schematic)
 
-**Status:** discussed, not started. We prefer the simple schematic over true positions.
+**Status:** not built. We prefer the simple schematic over true positions.
+
+**Already there today, which this builds on:** real grid sizes are filled in per ship,
+grids and zones can be renamed (so `Front-L` instead of `G1` works now), and the plan shows
+each grid's load with a stop selector. There is no drawing.
 
 **Why:** so players can remember how they broke their cargo space down. If you split a
 single big grid into zones (say an Ironclad into 6), the planner only knows the names and
@@ -187,7 +227,6 @@ T    │  367 SCU  │  367 SCU  │    H
 
 **Possible extras (later, if useful)**
 
-- Let players rename zones to match the drawing (`Front-L` instead of `G1`).
 - In the stop view, colour each zone by destination at the selected stop and outline
   what gets unloaded there.
 - True grid positions: sc-cargo.space's grid files include where each grid sits in the
@@ -197,14 +236,15 @@ T    │  367 SCU  │  367 SCU  │    H
 **Rough effort:** schematic about half a day; stop-view colouring a few hours more;
 true positions about another day.
 
-## Detour suggestions for trades
+## Trade detours off the route
 
-**Status:** idea only. Builds on the live on-route trade pickups ("Find extra cargo").
+**Status:** not built. Trade pickups **along** the route are built
+([Extra cargo for spare space](#extra-cargo-for-spare-space)); this is the off-route part.
 
-Today the trade panel only uses stops already on the route. A later step could spot a
-great trade just off the route and offer it as "+1 stop, +40k aUEC" for the player to
-accept or ignore. That would need travel time and profit-per-hour scoring, which the
-Discord bot's trade code already has ideas for (`trading/routes.py`).
+A later step could spot a great trade just off the route and offer it as "+1 stop,
++40k aUEC" for the player to accept or ignore. That would need travel time and
+profit-per-hour scoring, which the Discord bot's trade code already has ideas for
+(`trading/routes.py`).
 
 The bot's stock history database was looked at and isn't needed: prices barely change
 over months, and UEX's live data already includes stock averages.
