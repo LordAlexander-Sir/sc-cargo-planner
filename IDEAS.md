@@ -19,6 +19,8 @@ or open an issue or PR if you want to pick one up.
 | Top-down grid map | ✅ **Built**, with real positions where known |
 | Look-alike cargo (same commodity, different destinations) | ✅ **Built** |
 | Trade detours off the route | ⬜ Not built |
+| Telemetry: pickup, location, ship, payouts from the recorder's files | ✅ **Built** (see the README) |
+| Telemetry: tick stops off when you arrive; contract deadlines | ⬜ Not built. Needs real 5.0 location names first |
 
 ---
 
