@@ -4,7 +4,8 @@
 
   A web page can't read the game folder itself, so this copies the few log lines the
   planner needs into log-data.js (next to index.html), opens the planner, and keeps that
-  file current while you play. It only reads the game folder, and sends nothing anywhere.
+  file current while you play. It only reads the game folder (and the telemetry files SC Profile
+  Manager records in Documents\SC Telemetry, if there are any), and sends nothing anywhere.
 
 .EXAMPLE
   .\scripts\watch_logs.ps1 -GameFolder "D:\Games\StarCitizen\LIVE"
@@ -18,6 +19,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $app      = Split-Path -Parent $PSScriptRoot
+$teleFolder = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'SC Telemetry'   # SC Profile Manager's recorder
 $dataFile = Join-Path $app 'log-data.js'
 $remember = Join-Path $app 'log-folder.txt'
 
@@ -104,8 +106,36 @@ function Get-OlderLogs {
     }
 }
 
+# Telemetry files from the last few days, whole lines only. They're small: a line is written
+# only when your location, balance, ship or tracked contract changes.
+function Get-Telemetry {
+  if (-not (Test-Path -LiteralPath $teleFolder)) { return }
+  $since = (Get-Date).AddDays(-$Days)
+  $share = [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete
+  Get-ChildItem -LiteralPath $teleFolder -Filter 'sc-telemetry-*.jsonl' |
+    Where-Object { $_.LastWriteTime -gt $since } |
+    Sort-Object LastWriteTime |
+    ForEach-Object {
+      $stream = [System.IO.File]::Open($_.FullName, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, $share)
+      try {
+        $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+        $text = $reader.ReadToEnd()
+      } finally {
+        $stream.Dispose()
+      }
+      $end = $text.LastIndexOf("`n")
+      if ($end -gt 0) { @{ name = $_.Name; text = $text.Substring(0, $end).Replace("`r", '') } }
+    }
+}
+
+# Changes whenever a telemetry file grows or a new one starts
+function Get-TelemetryStamp {
+  if (-not (Test-Path -LiteralPath $teleFolder)) { return '' }
+  (Get-ChildItem -LiteralPath $teleFolder -Filter 'sc-telemetry-*.jsonl' | ForEach-Object { "$($_.Name):$($_.Length)" }) -join '|'
+}
+
 function Write-Data($older, $current) {
-  $files = @($older) + @(@{ name = 'Game.log'; text = ($current -join "`n") })
+  $files = @($older) + @(@{ name = 'Game.log'; text = ($current -join "`n") }) + @(Get-Telemetry)
   $json = @{ updated = (Get-Date).ToUniversalTime().ToString('o'); files = $files } | ConvertTo-Json -Depth 4 -Compress
   $temp = "$dataFile.tmp"
   [System.IO.File]::WriteAllText($temp, "window.SC_LOG_DATA=$json;", (New-Object System.Text.UTF8Encoding $false))
@@ -127,6 +157,7 @@ $older = @()
 $current = New-Object 'System.Collections.Generic.List[string]'
 $offset = 0
 $opened = $false
+$teleStamp = $null
 
 while ($true) {
   try {
@@ -141,6 +172,8 @@ while ($true) {
       $changed = $true
     }
     foreach ($line in @(Read-Wanted $gameLog ([ref]$offset))) { $current.Add($line); $changed = $true }
+    $stamp = Get-TelemetryStamp
+    if ($stamp -ne $teleStamp) { $teleStamp = $stamp; $changed = $true }
     if ($changed) {
       Write-Data $older $current
       Write-Host ("{0:HH:mm:ss}  updated ({1} lines from the current log)" -f (Get-Date), $current.Count)

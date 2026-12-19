@@ -182,7 +182,7 @@ What to expect:
 |---|---|
 | Cargo and SCU | Only for contracts that were tracked when you accepted them |
 | Stations | Delivery names, or a match on map position; some need your answer |
-| Reward | Only older game versions have been seen to log payouts. Two arriving together can be swapped |
+| Reward | Only older game versions have been seen to log payouts. Two arriving together can be swapped. With telemetry, from your balance going up |
 | Time | First acceptance to last delivery, so waiting counts. Doubtful times are left blank |
 | Ship | A guess, from which ships you left the pilot seat of |
 
@@ -297,7 +297,8 @@ cargo and drop-off points only when it tracked the new contract for you.
 
 The launcher copies only the lines the planner reads (contracts, payouts, route starts and
 which ships you left the pilot seat of), with your account name and number removed. It reads
-the last three days of `logbackups`; for older hauls, choose the files by hand.
+the last three days of `logbackups`, and of `Documents\SC Telemetry` if you record telemetry;
+for older hauls, choose the files by hand.
 
 A web page can't read the game folder on its own (browsers block folder access under
 `Program Files`), which is why the automatic route needs the launcher. It only reads
@@ -305,11 +306,33 @@ the game folder, writes `log-data.js` and `log-folder.txt` beside `index.html` (
 ignored by git), and sends nothing anywhere. Browsers keep separate saved data for the
 page opened from your disk and the hosted page.
 
+### Telemetry (Star Citizen 5.0)
+
+Star Citizen 5.0 can share live telemetry with apps on your PC. The
+[SC Profile Manager](https://github.com/LordAlexander-Sir/sc-profile-manager) recorder saves it
+to `Documents\SC Telemetry\sc-telemetry-<date>.jsonl`. Give the planner those files and it uses
+them alongside the log:
+
+| From telemetry | Where it shows |
+|---|---|
+| Where you were when you accepted a contract | Offered as its pickup station, for you to confirm |
+| Where you are now | **Use as current location**, when it's newer than the log's last route |
+| The ship you flew last | **Use the …** button, if the planner lists that ship |
+| Your aUEC balance going up as a contract completes | Its reward in **From logs** past hauls. If two contracts finish within two minutes, the rise is shown for you to split |
+| Your balance since the haul started | A hint in **Finish haul** (it counts everything you earned and spent) |
+| Ships you sat in | Added to the ship guess in **From logs** |
+
+**Start Planner.cmd** picks the files up by itself (the last three days). On the hosted page,
+choose or drop them with your logs.
+
+The files are read in your browser and never uploaded, and nothing from them goes into share
+links. CIG's terms keep telemetry on your own PC, so don't share the files themselves.
+
 ### What you may be asked
 
 | Question | Why |
 |---|---|
-| Pickup station | The log gives only a map position. Your answer is remembered in this browser. |
+| Pickup station | The log gives only a map position. Your answer is remembered in this browser. With telemetry, you only confirm where you were when you accepted it. |
 | Confirm a station | The position is close to a known station, but not an exact match. |
 | SCU from each pickup | The log gives only the total for multi-pickup contracts. |
 | Cargo and SCU | The contract wasn't tracked when you accepted it. |

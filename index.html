@@ -547,8 +547,8 @@ G3 = 128"></textarea>
     <div class="log-drop" id="log-drop">
       <button class="primary" id="log-pick" type="button">Import log</button>
       <button id="log-refresh" type="button" hidden>Check for new contracts</button>
-      <input type="file" id="log-file" accept=".log" multiple hidden>
-      <div class="hint" id="log-help">Choose or drop <code>Game.log</code> from your <code>StarCitizen\LIVE</code> folder. If you've restarted the game since accepting a contract, add the recent files in <code>logbackups</code> too.</div>
+      <input type="file" id="log-file" accept=".log,.jsonl" multiple hidden>
+      <div class="hint" id="log-help">Choose or drop <code>Game.log</code> from your <code>StarCitizen\LIVE</code> folder. If you've restarted the game since accepting a contract, add the recent files in <code>logbackups</code> too. If you record telemetry with SC Profile Manager, add your <code>Documents\SC Telemetry</code> files as well: they fill in pickup stations, where you are and your ship.</div>
     </div>
     <div id="log-summary" aria-live="polite"></div>
     <div id="log-start"></div>
@@ -627,8 +627,8 @@ Deliver 19 Aluminum to Seraphim Station"></textarea>
       <button class="primary" id="past-pick" type="button">Choose logs</button>
       <button id="past-helper" type="button" hidden>Use the Start Planner logs (last few days)</button>
       <button id="past-close" type="button">Close</button>
-      <input type="file" id="past-file" accept=".log" multiple hidden>
-      <div class="hint">Choose or drop <code>Game.log</code> from your <code>StarCitizen\LIVE</code> folder, then the files in <code>logbackups</code> (you can add them in several goes). They're read here and not uploaded.</div>
+      <input type="file" id="past-file" accept=".log,.jsonl" multiple hidden>
+      <div class="hint">Choose or drop <code>Game.log</code> from your <code>StarCitizen\LIVE</code> folder, then the files in <code>logbackups</code> (you can add them in several goes). Telemetry files from <code>Documents\SC Telemetry</code> add payouts and ships. They're read here and not uploaded.</div>
     </div>
     <div id="past-note" aria-live="polite"></div>
     <div id="past-results"></div>
@@ -3580,8 +3580,74 @@ function logMatch(pos){
   return near && near.d<LOG_NEAR_M ? {name:near.e.n, state:"confirm", km:near.d/1000} : {state:"ask"};
 }
 
-// Read log text. files: [{name, text}] -> {contracts, closed, named, route, latest}
+// ---- Telemetry from the recorder in SC Profile Manager ----
+// Star Citizen 5.0 can share live telemetry with apps on the same PC. The profile manager's
+// recorder saves the parts we use to Documents\SC Telemetry\sc-telemetry-<date>.jsonl, one line
+// each time something changes: {"t": ms, "loc": [...], "uec": n, "ship": ..., "ship_class": ...}.
+// Those files are read here, in the browser, like Game.log. CIG's terms keep telemetry on the
+// player's PC: nothing read from them is uploaded, stored, or put in a share link. Only what you
+// accept (a station, a ship, a reward) ends up in your haul or history.
+const TELE_TYPE="sc-telemetry-log";
+const TELE_PAY_MS=120000;      // a payout shows in your balance within this long of "Contract Complete"
+const TELE_EARLY_MS=5000;      // ...and may land a moment before the log line
+const TELE_OLD_MS=6*3600000;   // a location older than this isn't trusted for "where were you"
+const isTeleFile=f=>/\.jsonl$/i.test(f.name||"") || (()=>{
+  try{ return JSON.parse(String(f.text).slice(0,500).split(/\r?\n/)[0]).type===TELE_TYPE; }catch(e){ return false; }
+})();
+// files: [{name, text}] -> states sorted by time: {t, loc, uec, shipClass}
+function parseTelemetry(files){
+  const seen=new Set(), out=[];
+  files.forEach(f=>String(f.text).split(/\r?\n/).forEach(l=>{
+    if(!l.startsWith("{") || seen.has(l)) return;   // the same file added twice adds nothing
+    seen.add(l);
+    let o; try{ o=JSON.parse(l); }catch(e){ return; }
+    if(!o || !Number.isFinite(o.t) || o.event || !Array.isArray(o.loc)) return;
+    out.push({t:o.t, loc:o.loc.filter(s=>typeof s==="string").map(s=>s.slice(0,80)).slice(0,12),
+      uec:Number.isFinite(o.uec) ? o.uec : null,
+      shipClass:typeof o.ship_class==="string" && /^[A-Za-z0-9]{2,6}_\w+$/.test(o.ship_class) ? o.ship_class.slice(0,80) : null});
+  }));
+  return out.sort((a,b)=>a.t-b.t);
+}
+// the last state at or before t, or null
+function teleAt(tele,t){
+  let lo=0, hi=tele.length-1, hit=null;
+  while(lo<=hi){ const mid=(lo+hi)>>1; if(tele[mid].t<=t){ hit=tele[mid]; lo=mid+1; } else hi=mid-1; }
+  return hit;
+}
+// The station in a location list (biggest first), or "". Systems, planets and moons don't count:
+// standing on Hurston says nothing about which station.
+function telePlace(loc){
+  const bodies=LOCATION_DATA.bodies, systems=Object.values(LOCATION_DATA.systems).map(s=>s.toLowerCase());
+  for(let i=loc.length-1;i>=1;i--){
+    const name=LOG_NAMES[loc[i]]||loc[i], key=placeWords(name).join("");
+    if(!key || bodies[key] || systems.includes(key)) continue;
+    let r=resolvePlace(name);
+    if(r.choices) r=resolvePlace(`${name} ${loc.slice(0,i).join(" ")}`);   // let the moon or system decide
+    if(r.place) return r.place.name;
+  }
+  return "";
+}
+// How much your balance rose just after t: a number, or null if it didn't (or can't be told)
+function balanceJump(tele,t){
+  const before=teleAt(tele,t-TELE_EARLY_MS);
+  if(!before || before.uec===null) return null;
+  const next=tele.find(s=>s.t>t-TELE_EARLY_MS && s.t<=t+TELE_PAY_MS && s.uec!==null && s.uec!==before.uec);
+  return next && next.uec>before.uec ? next.uec-before.uec : null;
+}
+// The latest location and ship, for "where are you now"
+function teleNow(tele){
+  const last=tele[tele.length-1];
+  if(!last) return null;
+  const flying=[...tele].reverse().find(s=>s.shipClass && last.t-s.t<2*3600000);
+  return {t:last.t, place:telePlace(last.loc), where:last.loc[last.loc.length-1]||"", uec:last.uec,
+    ship:flying ? logShip(flying.shipClass) : null};
+}
+
+// Read log text. files: [{name, text}] -> {contracts, closed, named, route, latest, tele}
+// Telemetry files (.jsonl) can come in the same list; they're read apart from the log lines.
 function parseGameLogs(files){
+  const tele=parseTelemetry([...files].filter(isTeleFile));
+  files=[...files].filter(f=>!isTeleFile(f));
   const all=new Map(), named=[];
   let route=null, latest="";
   const cargo=new Set(), awards=new Map(), ships=new Map();
@@ -3635,10 +3701,12 @@ function parseGameLogs(files){
       }
     });
   });
+  // the ships telemetry saw you in count as well, once per change of state
+  tele.forEach(s=>{ if(s.shipClass){ const t=new Date(s.t).toISOString(); ships.set(`${t} ${s.shipClass} tele`,[t,s.shipClass]); } });
   const haul=[...all.values()].filter(c=>/haul/i.test(c.contract) || /cargo haul/i.test(c.title));
   const open=haul.filter(c=>!c.ended).sort((a,b)=>(a.accepted||a.seen).localeCompare(b.accepted||b.seen));
   return {contracts:open, closed:haul.length-open.length, all:haul, awards:[...awards.values()], ships:[...ships.values()],
-    named, cargo:[...cargo], route, latest};
+    named, cargo:[...cargo], route, latest, tele};
 }
 
 const logClean=s=>String(s||"").replace(/[<>\r\n]/g," ").replace(/\s+/g," ").trim();
@@ -3672,10 +3740,14 @@ function logGuessCommodity(contract){
   return longest.length===1 ? longest[0].name : "";
 }
 // A parsed contract -> what gets shown and asked
-function logEntry(c,latest){
+function logEntry(c,latest,tele=[]){
   const byKind=kind=>Object.keys(c.marks).filter(k=>k.startsWith(kind)).sort((a,b)=>logIndex(a)-logIndex(b));
   const pickups=byKind("pickup").map(k=>logPlaceField("",c.marks[k]));
   if(!pickups.length) pickups.push(logPlaceField(""));
+  // Telemetry knows where you were when you took it, which is usually the pickup. You confirm it.
+  const at=Date.parse(c.accepted||c.seen), here=teleAt(tele,at), where=here && at-here.t<TELE_OLD_MS ? telePlace(here.loc) : "";
+  if(where && pickups.length===1 && pickups[0].state==="ask")
+    pickups[0]={pos:pickups[0].pos, value:where, state:"confirm", note:`You were at ${where} when you accepted it (telemetry). Is that the pickup?`};
   const drops=byKind("dropoff");
   const split=()=>pickups.map(()=>"");
   const lineIds=Object.keys(c.lines).sort((a,b)=>logIndex(a)-logIndex(b));
@@ -3735,7 +3807,7 @@ function logBlock(e){
 }
 
 // ---- the section on the page ----
-const LOG_UI={entries:[], helper:false, follow:false, serial:0};
+const LOG_UI={entries:[], helper:false, follow:false, serial:0, tele:[]};
 const logEl=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; };
 const logFields=()=>LOG_UI.entries.flatMap(e=>e.pickups.concat(e.rows.map(r=>r.dest)));
 
@@ -3877,19 +3949,37 @@ function logCard(e){
   pay.append(e.ui.reward);
   body.append(pay);
 }
-function logShowStart(route){
+function logShowStart(route,tele=[]){
   const box=document.getElementById("log-start"); box.innerHTML="";
-  if(!route) return;
-  const r=resolvePlace(LOG_NAMES[route.name]||route.name);
-  const choices=r.place ? [r.place] : (r.choices||[]).slice(0,4);
-  if(!choices.length) return;
-  const line=logEl("div","log-note",`Your last route in the log started at ${route.name}, ${new Date(route.time).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}. Use as current location:`);
-  choices.forEach(p=>{
-    const b=logEl("button","",p.name); b.type="button";
-    b.onclick=()=>{ document.getElementById("start").value=p.name; b.textContent=`${p.name} ✓`; };
+  const time=t=>new Date(t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  const now=teleNow(tele);
+  // telemetry wins when it's newer than the log's last route
+  if(now && now.place && (!route || now.t>=Date.parse(route.time))) route={name:now.place, time:new Date(now.t).toISOString(), tele:true};
+  if(route){
+    const r=resolvePlace(LOG_NAMES[route.name]||route.name);
+    const choices=r.place ? [r.place] : (r.choices||[]).slice(0,4);
+    if(choices.length){
+      const line=logEl("div","log-note", route.tele
+        ? `Telemetry shows you at ${route.name}, ${time(route.time)}. Use as current location:`
+        : `Your last route in the log started at ${route.name}, ${time(route.time)}. Use as current location:`);
+      choices.forEach(p=>{
+        const b=logEl("button","",p.name); b.type="button";
+        b.onclick=()=>{ document.getElementById("start").value=p.name; b.textContent=`${p.name} ✓`; };
+        line.append(b);
+      });
+      box.append(line);
+    }
+  }
+  // the ship telemetry last saw you in, if the planner lists it and it isn't picked already
+  const sel=document.getElementById("ship-select");
+  const opt=now && now.ship ? [...sel.options].find(o=>o.dataset.name===now.ship.name) : null;
+  if(opt && readSetup().ship!==now.ship.name && opt.value!=="0"){
+    const line=logEl("div","log-note",`Telemetry shows you flew the ${now.ship.name} last. `);
+    const b=logEl("button","",`Use the ${now.ship.name}`); b.type="button";
+    b.onclick=()=>{ sel.selectedIndex=opt.index; onShipPick(); syncShipSearch(); scheduleSave(); b.textContent=`${now.ship.name} ✓`; b.disabled=true; };
     line.append(b);
-  });
-  box.append(line);
+    box.append(line);
+  }
 }
 // Read the files and (re)draw the cards, keeping anything already answered
 function importLogs(files,asOf=""){
@@ -3899,7 +3989,7 @@ function importLogs(files,asOf=""){
   found.named.forEach(({dest,pos})=>{ const r=resolvePlace(LOG_NAMES[dest]||dest); if(r.place) logRemember(r.place.name,pos,"log"); });
   const before=new Map(LOG_UI.entries.map(e=>[e.id,e]));
   LOG_UI.entries=found.contracts.map(c=>{
-    const fresh=logEntry(c,found.latest), old=before.get(c.id);
+    const fresh=logEntry(c,found.latest,found.tele), old=before.get(c.id);
     if(!old) return fresh;
     if(old.signature===fresh.signature) return old;
     return Object.assign(fresh,{label:old.label, reward:old.reward, include:old.include});
@@ -3913,7 +4003,8 @@ function importLogs(files,asOf=""){
   summary.textContent = n
     ? `${n} open hauling contract${n===1?"":"s"} found.${found.closed?` ${found.closed} completed or abandoned left out.`:""}`
     : `No open hauling contracts found.${found.closed?` ${found.closed} completed or abandoned left out.`:""} If you restarted the game since accepting one, add the recent files in logbackups.`;
-  logShowStart(found.route);
+  if(found.tele.length) LOG_UI.tele=found.tele;
+  logShowStart(found.route,LOG_UI.tele);
   document.getElementById("log-actions").hidden=!n;
   document.getElementById("log-added").textContent="";
   logRefreshCards();
@@ -3972,9 +4063,9 @@ function initLogImport(){
   const file=document.getElementById("log-file"), drop=document.getElementById("log-drop");
   const read=async list=>{
     LOG_UI.follow=false;                         // don't replace hand-picked files behind your back
-    const logs=[...list].filter(f=>/\.log$/i.test(f.name));
+    const logs=[...list].filter(f=>/\.(log|jsonl)$/i.test(f.name));
     const summary=document.getElementById("log-summary");
-    if(!logs.length){ summary.className="log-note need"; summary.textContent="Choose a .log file, such as Game.log."; return; }
+    if(!logs.length){ summary.className="log-note need"; summary.textContent="Choose a .log file, such as Game.log, and any telemetry files (.jsonl)."; return; }
     try{
       const texts=await Promise.all(logs.map(async f=>({name:f.name, text:await f.text()})));
       importLogs(texts);
@@ -4527,6 +4618,7 @@ function openFinish(){
     `<div class="row fin-extra"><div><label for="fin-minutes">Time taken, in minutes (optional)</label><input type="number" id="fin-minutes" min="1" max="100000" value="${minutes>=1&&minutes<=720?minutes:""}"></div>`+
     `<div><label for="fin-trade">Profit from extra cargo you traded (optional)</label><input type="text" id="fin-trade" inputmode="decimal" autocomplete="off" placeholder="e.g. 40k, or -5k for a loss" value="${mine.scu?shortReward(Math.round(mine.gain)):""}">`+
       (mine.scu?`<small class="hint">Filled in with the estimate for the cargo you added. Change it to what you really made.</small>`:"")+`</div></div>`+
+    balanceHint()+
     `<p id="fin-total" class="fin-total" aria-live="polite"></p>`+
     `<button type="button" class="primary" id="fin-save">Save to history</button><button type="button" id="fin-cancel">Cancel</button>`;
   box.oninput=paintFinish;
@@ -4534,6 +4626,14 @@ function openFinish(){
   document.getElementById("fin-cancel").onclick=closeFinish;
   paintFinish();
   box.scrollIntoView({block:"nearest"});
+}
+// What telemetry says your balance did during this haul, as a hint beside the rewards
+function balanceHint(){
+  const tele=LOG_UI.tele, start=HAUL_STARTED && teleAt(tele,HAUL_STARTED), last=tele[tele.length-1];
+  if(!start || start.uec===null || !last || last.uec===null || last.t<=start.t) return "";
+  const rise=last.uec-start.uec, at=new Date(last.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  return `<p class="hint">Telemetry: your aUEC balance went ${rise>=0?"up":"down"} ${aUEC(Math.abs(rise))} between starting this haul and ${at}. `+
+    `That counts everything you earned and spent, not only these contracts.</p>`;
 }
 // the record as the form stands, or the reason it can't be saved yet
 function finishRecord(){
@@ -4850,6 +4950,15 @@ function suggestHauls(found, history, listText){
     if(i>=0){ used.add(i); pay.set(c.id,found.awards[i].amount); }
   });
   const unsure=c=>pay.has(c.id) && done.some(o=>o!==c && near(endOf(o),endOf(c)) && pay.has(o.id) && pay.get(o.id)!==pay.get(c.id));
+  // Newer game versions don't log payouts, but telemetry's balance shows them. When another
+  // contract finished in the same few minutes the rise can't be split, so it's only mentioned.
+  const fromBalance=new Map(), sharedRise=new Map();
+  done.filter(c=>!pay.has(c.id)).forEach(c=>{
+    const rise=balanceJump(found.tele,endOf(c));
+    if(rise===null) return;
+    if(done.some(o=>o!==c && Math.abs(endOf(o)-endOf(c))<=TELE_PAY_MS)) sharedRise.set(c.id,rise);
+    else fromBalance.set(c.id,rise);
+  });
 
   // completed contracts you held at the same time were one haul
   const groups=[];
@@ -4872,10 +4981,12 @@ function suggestHauls(found, history, listText){
   const latest=Date.parse(found.latest);
   return {skipped, list:groups.map(g=>{
     const missions=g.list.map(c=>{
-      const e=logEntry(c,found.latest);
+      const e=logEntry(c,found.latest,found.tele);
       return {ref:c.id, title:e.title, done:outcomeOf(c)==="done", lost:outcomeOf(c)==="lost",
-        reward:pay.has(c.id)?shortReward(pay.get(c.id)):"",
-        payNote:unsure(c)?"Two payouts arrived together, so this one may belong to the other contract.":pay.has(c.id)?"Payout from the log.":"",
+        reward:pay.has(c.id)?shortReward(pay.get(c.id)):fromBalance.has(c.id)?shortReward(fromBalance.get(c.id)):"",
+        payNote:unsure(c)?"Two payouts arrived together, so this one may belong to the other contract.":pay.has(c.id)?"Payout from the log."
+          :fromBalance.has(c.id)?"From your aUEC balance going up when it finished (telemetry)."
+          :sharedRise.has(c.id)?`Your balance went up ${shortReward(sharedRise.get(c.id))} when this and another contract finished; split it yourself.`:"",
         pickups:e.pickups, rows:e.rows.map(r=>({commodity:r.commodity, scu:r.scu, dest:r.dest}))};
     });
     const s={key:g.list.map(c=>c.id).join(), kind:g.kind, start:g.start, end:g.end, missions, include:g.kind==="done",
@@ -5064,13 +5175,14 @@ function pastNote(text,need){
   note.textContent=text; note.className=need?"log-note need":"log-note";
 }
 async function readPast(list){
-  const logs=[...list].filter(f=>/\.log$/i.test(f.name));
-  if(!logs.length){ pastNote("Choose .log files, such as Game.log.",true); return; }
+  const logs=[...list].filter(f=>/\.(log|jsonl)$/i.test(f.name));
+  if(!logs.length){ pastNote("Choose .log files, such as Game.log, and any telemetry files (.jsonl).",true); return; }
   let failed=0;
   for(let i=0;i<logs.length;i++){
     const f=logs[i];
     pastNote(`Reading ${i+1} of ${logs.length}…`);
-    try{ PAST.files.set(`${f.name}|${f.size}`, {name:f.name, text:slimLog(await f.text())}); }
+    try{ const text=await f.text(), file={name:f.name, text};
+         PAST.files.set(`${f.name}|${f.size}`, {name:f.name, text:isTeleFile(file)?text:slimLog(text)}); }
     catch(e){ failed++; }
   }
   if(!PAST.files.size){ pastNote("Couldn't read those files. Choose them again.",true); return; }
@@ -5112,7 +5224,7 @@ function initPast(){
   helper.onclick=async()=>{
     const data=await logLoadHelper();
     if(!data){ pastNote("The Start Planner window's log data isn't there any more. Choose the files instead.",true); return; }
-    data.files.forEach(f=>PAST.files.set(`helper|${f.name}`, {name:f.name, text:slimLog(String(f.text))}));
+    data.files.forEach(f=>PAST.files.set(`helper|${f.name}`, {name:f.name, text:isTeleFile(f)?String(f.text):slimLog(String(f.text))}));
     buildPast();
   };
   document.getElementById("past-save").onclick=savePast;
