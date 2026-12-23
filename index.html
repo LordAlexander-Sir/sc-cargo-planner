@@ -3623,6 +3623,7 @@ function parseGameLogs(files){
         c.contract=m[2];
         if(!logWide(c.marks[m[3]]) || logWide(pos)) c.marks[m[3]]=pos;
       } else if(l.includes('Added notification "')){
+        l=l.replace(/<\/?EM\d*>/gi,"").replace(/ {2,}/g," ");  // the game's text colour tags
         m=l.match(/"Contract (Accepted|Complete|Failed): +(.*?) ?: ".*?MissionId: \[([\w-]+)\]/);
         if(m){
           const c=get(m[3],t); c.title=m[2].trim();
